@@ -1,3 +1,4 @@
+import { SelfieCameraParams } from '@/features/attendance/navigation/types';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type SalesTabParamList = {
@@ -19,4 +20,6 @@ export type SalesStackParamList = {
   NotificationSettings: undefined;
   ChangePassword: undefined;
   PrivacySecurity: undefined;
+  // Clock In / Clock Out from the Home card.
+  SelfieCamera: SelfieCameraParams;
 };

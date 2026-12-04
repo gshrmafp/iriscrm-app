@@ -8,6 +8,7 @@ import { Phone, Mail, CalendarCheck, Building2, Check } from 'lucide-react-nativ
 import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
+import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuButton';
 import { NotificationBell } from '@/components/common/NotificationBell';
 import { SkeletonActivityItem, EmptyState } from '@/components/feedback';
 import { leadsApi, FollowUp, FollowUpPriority } from '@/services/api/leads.api';
@@ -146,6 +147,7 @@ export function ActivitiesScreen() {
           <View>
             <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border }]}>
               <View style={styles.headerTop}>
+                <DrawerMenuButton />
                 <View style={{ flex: 1 }}>
                   <AppText style={[styles.brandLabel, { color: theme.colors.primary }]}>IRIS CRM</AppText>
                   <AppText style={styles.pageTitle} color={theme.colors.text}>Activities</AppText>
@@ -204,7 +206,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
-  headerTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brandLabel: { fontSize: 11, fontFamily: 'Inter-SemiBold', letterSpacing: 1.2, marginBottom: 2 },
   pageTitle: { fontSize: 28, fontFamily: 'Inter-Bold', lineHeight: 34 },
   pageSubtitle: { fontSize: 12, fontFamily: 'Inter-Regular', marginTop: 2 },

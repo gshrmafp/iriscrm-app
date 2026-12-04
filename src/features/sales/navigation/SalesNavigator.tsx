@@ -23,6 +23,7 @@ import { ChangePasswordScreen } from '@/features/profile/screens/ChangePasswordS
 import { PrivacySecurityScreen } from '@/features/profile/screens/PrivacySecurityScreen';
 import { OpportunityDetailScreen } from '@/features/sales/opportunities/screens/OpportunityDetailScreen';
 import { NotificationsScreen } from '@/features/sales/notifications/screens/NotificationsScreen';
+import { SelfieCameraScreen } from '@/features/attendance/screens/SelfieCameraScreen';
 
 const Tab = createBottomTabNavigator<SalesTabParamList>();
 const Stack = createNativeStackNavigator<SalesStackParamList>();
@@ -148,6 +149,7 @@ export function SalesNavigator() {
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
       <Stack.Screen name="ChangePassword"    component={ChangePasswordScreen} />
       <Stack.Screen name="PrivacySecurity"   component={PrivacySecurityScreen} />
+      <Stack.Screen name="SelfieCamera"      component={SelfieCameraScreen} options={{ animation: 'slide_from_bottom' }} />
     </Stack.Navigator>
   );
 }

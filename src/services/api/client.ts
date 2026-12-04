@@ -89,3 +89,14 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+// Multipart upload (e.g. attendance selfies). Drops the default JSON
+// Content-Type so the boundary is set automatically, and allows longer for
+// slow mobile uploads. Token refresh still applies via the interceptors.
+export function postMultipart<T>(url: string, form: FormData, timeoutMs = 60000) {
+  return apiClient.post<T>(url, form, {
+    timeout: timeoutMs,
+    headers: { 'Content-Type': 'multipart/form-data' },
+    transformRequest: data => data,
+  });
+}

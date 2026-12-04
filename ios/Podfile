@@ -13,6 +13,7 @@ platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
 setup_permissions([
+  'Camera',
   'LocationWhenInUse',
   'Notifications',
 ])
@@ -39,5 +40,17 @@ target 'AppIris' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # Some pods (incl. their resource-bundle targets) declare old deployment
+    # targets (9.0/12.4/13.0) that newer Xcode rejects. Raise them to the app minimum.
+    min_target = min_ios_version_supported
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |bc|
+        current = bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if current.nil? || Gem::Version.new(current) < Gem::Version.new(min_target)
+          bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = min_target
+        end
+      end
+    end
   end
 end

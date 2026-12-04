@@ -17,6 +17,7 @@ import { Search, Plus, MapPin, User, FileText } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
+import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuButton';
 import { NotificationBell } from '@/components/common/NotificationBell';
 import { SkeletonLeadCard, EmptyState } from '@/components/feedback';
 import { useDebounceSearch } from '@/hooks/useDebounceSearch';
@@ -282,6 +283,7 @@ export function LeadsScreen() {
       {/* Screen header */}
       <View style={[styles.header, { paddingTop: insets.top + 8, backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border }]}>
         <View style={styles.headerTop}>
+          <DrawerMenuButton />
           <View style={{ flex: 1 }}>
             <AppText style={[styles.brandLabel, { color: theme.colors.primary }]}>IRIS CRM</AppText>
             <AppText style={styles.pageTitle} color={theme.colors.text}>Leads</AppText>
@@ -398,7 +400,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
-  headerTop: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  headerTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brandLabel: {
     fontSize: 11,
     fontFamily: 'Inter-SemiBold',

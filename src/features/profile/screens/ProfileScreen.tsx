@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useTheme, useThemeMode } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
+import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuButton';
 import { useAppSelector, useAppDispatch } from '@/app/store/hooks';
 import { logout } from '@/app/store/slices/authSlice';
 import { clearTokens } from '@/services/storage/secureStorage';
@@ -134,10 +135,13 @@ export function ProfileScreen() {
     <Screen edges={['left', 'right']}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 8 }]}>
         {/* Header */}
-        <View style={[styles.pageHeader, { borderBottomColor: theme.colors.border }]}>
-          <AppText style={styles.brandLabel} color={theme.colors.primary}>IRIS CRM</AppText>
-          <AppText style={styles.pageTitle} color={theme.colors.text}>Profile</AppText>
-          <AppText style={styles.pageSubtitle} color={theme.colors.textMuted}>Account and preferences</AppText>
+        <View style={[styles.pageHeader, styles.pageHeaderRow, { borderBottomColor: theme.colors.border }]}>
+          <DrawerMenuButton />
+          <View style={styles.flex1}>
+            <AppText style={styles.brandLabel} color={theme.colors.primary}>IRIS CRM</AppText>
+            <AppText style={styles.pageTitle} color={theme.colors.text}>Profile</AppText>
+            <AppText style={styles.pageSubtitle} color={theme.colors.textMuted}>Account and preferences</AppText>
+          </View>
         </View>
 
         {/* User identity card — tappable to edit */}
@@ -273,6 +277,8 @@ export function ProfileScreen() {
 
 const styles = StyleSheet.create({
   scroll: { paddingBottom: 40 },
+  pageHeaderRow: { flexDirection: 'row', alignItems: 'center' },
+  flex1: { flex: 1 },
   pageHeader: {
     paddingHorizontal: 16,
     paddingBottom: 16,

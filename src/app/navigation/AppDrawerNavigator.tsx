@@ -1,13 +1,14 @@
 import React, { useMemo } from 'react';
 import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { createDrawerNavigator, DrawerContentComponentProps } from '@react-navigation/drawer';
-import { LayoutDashboard, Settings, LogOut, IdCard } from 'lucide-react-native';
+import { LayoutDashboard, Settings, LogOut, IdCard, Fingerprint } from 'lucide-react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/design-system';
 import { AppText } from '@/components/common/AppText';
 import { AppDrawerParamList } from './types';
 import { SalesNavigator } from '@/features/sales/navigation/SalesNavigator';
 import { HrmsNavigator } from '@/features/hrms/navigation/HrmsNavigator';
+import { AttendanceNavigator } from '@/features/attendance/navigation/AttendanceNavigator';
 import { hrmsApi } from '@/services/api/hrms.api';
 import { ProfileScreen } from '@/features/profile/screens/ProfileScreen';
 import { useAppSelector, useAppDispatch } from '@/app/store/hooks';
@@ -40,6 +41,13 @@ const DRAWER_SECTIONS: DrawerSection[] = [
         subtitle: 'Leads, pipeline & customers',
         Icon: LayoutDashboard,
         requires: 'sales.lead.view',
+      },
+      {
+        name: 'AttendanceStack',
+        label: 'Attendance',
+        subtitle: 'Punch in & out with selfie',
+        Icon: Fingerprint,
+        requires: 'hr.attendance.self',
       },
       {
         name: 'HrmsStack',
@@ -242,6 +250,7 @@ export function AppDrawerNavigator() {
       }}
     >
       <Drawer.Screen name="SalesStack" component={SalesNavigator} />
+      <Drawer.Screen name="AttendanceStack" component={AttendanceNavigator} />
       <Drawer.Screen name="HrmsStack" component={HrmsNavigator} />
       <Drawer.Screen name="ProfileScreen" component={ProfileScreen} />
     </Drawer.Navigator>

@@ -31,6 +31,9 @@ import { identityApi } from '@/services/api/identity.api';
 import { isDueToday, isOverdue } from '@/utils/date';
 import { DARK_NAVY } from '@/constants/brandColors';
 import { SalesStackParamList } from '@/features/sales/navigation/types';
+import { hrmsApi } from '@/services/api/hrms.api';
+import { ClockCard } from '@/features/attendance/components/ClockCard';
+import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuButton';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
@@ -170,6 +173,7 @@ function ScreenHeader({ name, onBellPress }: { name: string; onBellPress: () => 
   const insets = useSafeAreaInsets();
   return (
     <View style={[st.screenHeader, { paddingTop: insets.top + 4, backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border }]}>
+      <View style={st.menuWrap}><DrawerMenuButton /></View>
       <View style={{ flex: 1 }}>
         <AppText style={st.brandLabel} color={theme.colors.primary}>IRIS CRM</AppText>
         <AppText style={st.headerName} color={theme.colors.text}>{greeting(name)}</AppText>
@@ -289,6 +293,13 @@ function TeamPerformanceRowCard({ row, name, onPress }: { row: TeamPerformanceRo
 export function DashboardScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
+  // Clock In / Clock Out card for anyone who marks their own attendance.
+  const { data: myPermissions } = useQuery({
+    queryKey: ['auth', 'my-permissions'],
+    queryFn: () => hrmsApi.myPermissions().then(r => r.data),
+    staleTime: 5 * 60_000,
+  });
+  const canClock = !!myPermissions?.includes('hr.attendance.self');
   const user = useAppSelector(s => s.auth.user);
   const [refreshKey, setRefreshKey] = React.useState(0);
   const [dateRange, setDateRange] = React.useState<DateRangeValue>({});
@@ -375,6 +386,11 @@ export function DashboardScreen() {
         contentContainerStyle={st.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.primary} colors={[theme.colors.primary]} />}
       >
+        {canClock ? (
+          <View style={st.clockWrap}>
+            <ClockCard onOpen={() => navigation.getParent()?.navigate('AttendanceStack', { screen: 'AttendanceHome' })} />
+          </View>
+        ) : null}
         {isInitialLoad ? <SkeletonScreen /> : (
           <>
             {/* Date banner */}
@@ -514,6 +530,8 @@ const st = StyleSheet.create({
   brandLabel: { fontSize: 10, fontFamily: 'Inter-SemiBold', letterSpacing: 1.2, marginBottom: 1 },
   headerName: { fontSize: 18, fontFamily: 'Inter-SemiBold', lineHeight: 22 },
   scroll: { paddingBottom: 24 },
+  menuWrap: { marginRight: 6, marginBottom: 2 },
+  clockWrap: { marginHorizontal: 16, marginTop: 12 },
 
   greetCard: {
     marginHorizontal: 16, marginTop: 12, borderRadius: 14,

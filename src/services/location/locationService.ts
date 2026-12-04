@@ -46,6 +46,55 @@ export function getCurrentLocation(timeoutMs = 20000): Promise<LocationCoords> {
   });
 }
 
+export interface BestLocation extends LocationCoords {
+  mocked: boolean;
+}
+
+// Keeps watching and returns the most accurate fix seen: resolves as soon as
+// accuracy reaches `targetAccuracyM`, otherwise with the best fix when
+// `timeoutMs` runs out (rejects only if there was no fix at all).
+// `onUpdate` reports every improvement so the UI can show live accuracy.
+// `mocked` is true when Android reports a mock-location provider.
+export function getBestLocation({
+  targetAccuracyM = 50,
+  timeoutMs = 20000,
+  onUpdate,
+}: { targetAccuracyM?: number; timeoutMs?: number; onUpdate?: (fix: BestLocation) => void } = {}): Promise<BestLocation> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let best: BestLocation | null = null;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      Geolocation.clearWatch(watchId);
+      clearTimeout(timer);
+      fn();
+    };
+    const watchId = Geolocation.watchPosition(
+      pos => {
+        const fix: BestLocation = {
+          latitude: pos.coords.latitude,
+          longitude: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          mocked: Boolean((pos as unknown as { mocked?: boolean }).mocked),
+        };
+        if (!best || fix.accuracy <= best.accuracy) {
+          best = fix;
+          onUpdate?.(fix);
+        }
+        if (fix.accuracy <= targetAccuracyM) finish(() => resolve(fix));
+      },
+      err => {
+        if (err.code === 1) finish(() => reject(err));
+      },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: timeoutMs, distanceFilter: 0 },
+    );
+    const timer = setTimeout(() => {
+      finish(() => (best ? resolve(best) : reject({ code: 2, message: 'Timed out waiting for location' })));
+    }, timeoutMs);
+  });
+}
+
 export function promptEnableLocationServices(): void {
   Alert.alert(
     'Turn On Location',
