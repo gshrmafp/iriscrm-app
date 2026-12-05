@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Bell, FileText, UserCheck, RefreshCw, MessageSquare, AtSign, CheckCircle, Flag, Clock, AlertTriangle, Paperclip, Calendar } from 'lucide-react-native';
+import { ChevronLeft, Bell, FileText, UserCheck, RefreshCw, MessageSquare, AtSign, CheckCircle, Flag, Clock, AlertTriangle, Paperclip, Calendar, Fingerprint, FilePenLine, Palmtree, XCircle, Inbox } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
@@ -30,6 +30,16 @@ const TYPE_ICON: Record<NotificationType, React.ComponentType<any>> = {
   QUERY_ATTACHMENT_UPLOADED: Paperclip,
   QUERY_DUE_DATE_UPDATED: Calendar,
   ENTITY_MENTIONED: AtSign,
+  ATTENDANCE_PUNCH_OUT_REMINDER: Clock,
+  ATTENDANCE_MISSED_PUNCH: Fingerprint,
+  REGULARIZATION_REQUESTED: FilePenLine,
+  REGULARIZATION_DECIDED: FilePenLine,
+  LEAVE_REQUESTED: Palmtree,
+  LEAVE_DECIDED: Palmtree,
+  LEAVE_CANCELLED: XCircle,
+  COMP_OFF_REQUESTED: Palmtree,
+  COMP_OFF_DECIDED: Palmtree,
+  LEAVE_APPROVAL_REMINDER: Inbox,
 };
 
 function timeAgo(dateStr: string): string {

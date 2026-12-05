@@ -33,7 +33,7 @@ export function MyRegularizationsScreen() {
       {list.isLoading ? (
         <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
       ) : (
-        <FlatList
+        <FlatList showsVerticalScrollIndicator={false}
           data={list.data ?? []}
           keyExtractor={r => r.id}
           contentContainerStyle={styles.list}

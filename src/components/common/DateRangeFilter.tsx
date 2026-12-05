@@ -139,7 +139,7 @@ export function DateRangeFilter({
 
   return (
     <View style={{ gap: 8 }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.row}>
+      <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.row}>
         {PRESETS.map(preset => {
           const active = activePreset === preset.value;
           return (

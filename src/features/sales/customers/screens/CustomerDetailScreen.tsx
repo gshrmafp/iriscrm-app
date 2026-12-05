@@ -53,7 +53,7 @@ export function CustomerDetailScreen() {
   return (
     <Screen edges={['left', 'right', 'bottom']}>
       <AppHeader title="Customer" showBack />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, gap: 12 }}>
         <AppCard>
           <View style={styles.titleRow}>
             <AppText variant="h3" color={theme.colors.text}>{data.name}</AppText>

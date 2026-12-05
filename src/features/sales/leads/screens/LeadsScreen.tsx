@@ -317,7 +317,7 @@ export function LeadsScreen() {
         </View>
 
         {/* Status filter chips */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filterRow}>
+        <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filterRow}>
           {FILTER_TABS.map(f => {
             const active = f.key === activeFilter.key;
             return (

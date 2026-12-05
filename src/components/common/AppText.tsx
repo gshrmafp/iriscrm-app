@@ -31,6 +31,9 @@ export function AppText({
 }: AppTextProps) {
   const theme = useTheme();
   const variantStyle = theme.typography[variant];
+  // A custom fontSize without a lineHeight would inherit the variant's (smaller)
+  // line box and clip tall text, e.g. a 28 px number in a 20 px line.
+  const fitLine = style?.fontSize && style.lineHeight == null ? { lineHeight: Math.round(style.fontSize * 1.3) } : null;
 
   return (
     <Text
@@ -44,6 +47,7 @@ export function AppText({
           fontWeight: undefined,
         },
         style,
+        fitLine,
       ]}
     >
       {children}

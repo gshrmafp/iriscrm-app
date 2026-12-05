@@ -59,7 +59,7 @@ export function RegularizationFormScreen() {
     <Screen edges={['left', 'right']}>
       <StackHeader title="Request correction" />
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <AppText style={styles.help} color={theme.colors.textMuted}>
             For a missed or wrong punch. Your reporting manager (or HR) will review it.
           </AppText>

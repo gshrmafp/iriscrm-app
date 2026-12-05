@@ -4,7 +4,7 @@ import { apiClient, postMultipart } from './client';
 
 export type PunchType = 'IN' | 'OUT';
 export type AttendanceStatus =
-  | 'PRESENT' | 'LATE' | 'HALF_DAY' | 'ABSENT' | 'WEEKLY_OFF' | 'MISSED_PUNCH' | 'REGULARIZED' | 'ON_LEAVE' | 'HOLIDAY';
+  | 'PRESENT' | 'LATE' | 'HALF_DAY' | 'ABSENT' | 'WEEKLY_OFF' | 'MISSED_PUNCH' | 'REGULARIZED' | 'ON_LEAVE' | 'HOLIDAY' | 'WFH' | 'ON_DUTY';
 export type RegularizationStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
 
 export interface AllowedFence {
@@ -67,6 +67,8 @@ export interface MyToday {
   openSince: string | null;
   fences: AllowedFence[];
   maxAccuracyM: number;
+  leaveToday?: { requestId: string; code: string; name: string; color: string; weight: number; kind: 'LEAVE' | 'WFH' | 'ON_DUTY' } | null;
+  holidayToday?: { id: string; name: string } | null;
 }
 
 export interface AttendanceMonth {
@@ -156,6 +158,8 @@ export const STATUS_LABELS: Record<AttendanceStatus, string> = {
   REGULARIZED: 'Regularized',
   ON_LEAVE: 'On leave',
   HOLIDAY: 'Holiday',
+  WFH: 'Work from home',
+  ON_DUTY: 'On duty',
 };
 
 export function formatTime(iso?: string | null) {
@@ -238,6 +242,9 @@ export function dayBadge(day: AttendanceDay | null | undefined): { label: string
       return { label: 'REGULARIZED', tone: 'info' };
     case 'WEEKLY_OFF':
       return { label: 'WEEKLY OFF', tone: 'muted' };
+    case 'WFH':
+    case 'ON_DUTY':
+      return { label: day.status === 'WFH' ? 'WFH' : 'ON DUTY', tone: 'success' };
     default:
       return { label: STATUS_LABELS[day.status].toUpperCase(), tone: 'info' };
   }

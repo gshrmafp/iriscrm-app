@@ -71,7 +71,7 @@ export function AttendanceLogsScreen() {
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
       ) : (
-        <FlatList
+        <FlatList showsVerticalScrollIndicator={false}
           data={dates}
           keyExtractor={d => d}
           contentContainerStyle={styles.list}

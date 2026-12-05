@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronRight, IdCard, LogIn, LogOut, MapPin } from 'lucide-react-native';
+import { ChevronRight, IdCard, LogIn, LogOut, MapPin, Palmtree } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
 import { AppText } from '@/components/common/AppText';
 import {
@@ -45,6 +45,7 @@ export function ClockCard({ onOpen }: { onOpen?: () => void }) {
   const location = useLiveLocation();
   const data = today.data;
   const { start, locating } = usePunchAction(data);
+  const [punchAnyway, setPunchAnyway] = useState(false);
 
   // Detected place — re-looked-up only after moving ~100 m (coords rounded to 3 dp).
   const fix = location.fix;
@@ -67,6 +68,8 @@ export function ClockCard({ onOpen }: { onOpen?: () => void }) {
   if (!data) return null;
 
   const isIn = data.nextAction === 'OUT';
+  // A full-day approved leave replaces the Clock In button (unless already punched in).
+  const onLeave = !isIn && data.leaveToday?.kind === 'LEAVE' && data.leaveToday.weight >= 1;
   const openMin = isIn && data.openSince ? (now - new Date(data.openSince).getTime()) / 60000 : 0;
   const worked = (data.day?.workedMinutes ?? 0) + openMin;
   const shift = data.shift;
@@ -116,17 +119,33 @@ export function ClockCard({ onOpen }: { onOpen?: () => void }) {
         <AppText style={styles.where} color={whereColor} numberOfLines={1}>{where}</AppText>
       </View>
 
-      <TouchableOpacity
-        onPress={start}
-        disabled={locating}
-        activeOpacity={0.85}
-        style={[styles.button, { backgroundColor: isIn ? theme.colors.error : theme.colors.primary, opacity: locating ? 0.7 : 1 }]}
-        accessibilityRole="button"
-        accessibilityLabel={isIn ? 'Clock out' : 'Clock in'}
-      >
-        {locating ? <ActivityIndicator color="#FFF" /> : isIn ? <LogOut size={18} color="#FFF" /> : <LogIn size={18} color="#FFF" />}
-        <AppText style={styles.buttonText} color="#FFF">{locating ? 'Getting location…' : isIn ? 'Clock Out' : 'Clock In'}</AppText>
-      </TouchableOpacity>
+      {onLeave && !punchAnyway ? (
+        <View style={[styles.leaveBox, { backgroundColor: `${data.leaveToday!.color}14`, borderColor: `${data.leaveToday!.color}55` }]}>
+          <Palmtree size={18} color={data.leaveToday!.color} />
+          <View style={styles.flex1}>
+            <AppText style={styles.leaveTitle} color={theme.colors.text}>On leave today</AppText>
+            <AppText style={styles.where} color={theme.colors.textMuted}>{data.leaveToday!.name} · approved</AppText>
+          </View>
+          <TouchableOpacity onPress={() => setPunchAnyway(true)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+            <AppText style={styles.anyway} color={theme.colors.primary}>Punch anyway</AppText>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <TouchableOpacity
+          onPress={start}
+          disabled={locating}
+          activeOpacity={0.85}
+          style={[styles.button, { backgroundColor: isIn ? theme.colors.error : theme.colors.primary, opacity: locating ? 0.7 : 1 }]}
+          accessibilityRole="button"
+          accessibilityLabel={isIn ? 'Clock out' : 'Clock in'}
+        >
+          {locating ? <ActivityIndicator color="#FFF" /> : isIn ? <LogOut size={18} color="#FFF" /> : <LogIn size={18} color="#FFF" />}
+          <AppText style={styles.buttonText} color="#FFF">{locating ? 'Getting location…' : isIn ? 'Clock Out' : 'Clock In'}</AppText>
+        </TouchableOpacity>
+      )}
+      {data.holidayToday && !onLeave ? (
+        <AppText style={styles.where} color={theme.colors.textMuted}>Today is a holiday: {data.holidayToday.name}</AppText>
+      ) : null}
     </View>
   );
 }
@@ -148,4 +167,7 @@ const styles = StyleSheet.create({
   where: { flex: 1, fontSize: 12, fontFamily: 'Inter-Medium' },
   button: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 48, borderRadius: 12 },
   buttonText: { fontSize: 16, fontFamily: 'Inter-SemiBold' },
+  leaveBox: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  leaveTitle: { fontSize: 14, fontFamily: 'Inter-SemiBold' },
+  anyway: { fontSize: 12, fontFamily: 'Inter-SemiBold' },
 });

@@ -59,7 +59,7 @@ export function AttendanceHomeScreen() {
         </View>
       ) : null}
 
-      <ScrollView
+      <ScrollView showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 96 }]}
         refreshControl={
           <RefreshControl

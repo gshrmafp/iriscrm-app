@@ -34,7 +34,7 @@ export function AttendanceDayScreen() {
       {month.isLoading || punches.isLoading ? (
         <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
       ) : (
-        <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 96 }]}>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 96 }]}>
           <AppText style={styles.date} color={theme.colors.text}>{longDate(date)}</AppText>
           <DayLogCard
             shiftLine={shiftLineFor(day, today.data?.shift)}

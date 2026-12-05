@@ -28,7 +28,7 @@ export function ApprovalsInboxScreen() {
       {inbox.isLoading ? (
         <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
       ) : (
-        <FlatList
+        <FlatList showsVerticalScrollIndicator={false}
           data={inbox.data ?? []}
           keyExtractor={r => r.id}
           contentContainerStyle={styles.list}
