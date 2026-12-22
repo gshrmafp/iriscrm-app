@@ -53,7 +53,7 @@ export function useLiveLocation() {
             if (err.code === 1) setError('denied');
             else if (err.code === 2 && !best.current) setError('unavailable');
           },
-          { enableHighAccuracy: true, maximumAge: 0, timeout: 20000, distanceFilter: 0 },
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 20000, distanceFilter: 0, interval: 2000, fastestInterval: 1000 },
         );
         timer = setTimeout(() => {
           if (!best.current && !cancelled) setError('timeout');

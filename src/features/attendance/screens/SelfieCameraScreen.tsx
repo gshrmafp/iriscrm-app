@@ -9,6 +9,7 @@ import { X, Camera as CameraIcon, RefreshCcw, Check } from 'lucide-react-native'
 import { AppText } from '@/components/common/AppText';
 import { ATTENDANCE_KEYS, attendanceApi, formatTime, newIdempotencyKey } from '@/services/api/attendance.api';
 import { apiErrorMessage } from '@/services/api/hrms.api';
+import { PEOPLE_KEYS } from '@/services/api/people.api';
 import { AttendanceStackParamList } from '@/features/attendance/navigation/types';
 
 type Route = RouteProp<AttendanceStackParamList, 'SelfieCamera'>;
@@ -64,6 +65,8 @@ export function SelfieCameraScreen() {
         selfieUri: photoUri,
       });
       await queryClient.invalidateQueries({ queryKey: ATTENDANCE_KEYS.root });
+      // Home's Recent activity shows the new clock in / out.
+      void queryClient.invalidateQueries({ queryKey: PEOPLE_KEYS.activity });
       Alert.alert(isIn ? 'Punched in' : 'Punched out', `${isIn ? 'Punched in' : 'Punched out'} at ${formatTime(data.punch.punchedAt)}`);
       navigation.goBack();
     } catch (error) {

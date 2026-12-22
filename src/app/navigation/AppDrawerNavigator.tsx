@@ -1,17 +1,15 @@
 import React, { useMemo } from 'react';
 import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { createDrawerNavigator, DrawerContentComponentProps } from '@react-navigation/drawer';
-import { LayoutDashboard, Settings, LogOut, IdCard, Fingerprint, Palmtree } from 'lucide-react-native';
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { LayoutDashboard, Settings, LogOut, IdCard, Fingerprint, Palmtree, House } from 'lucide-react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/design-system';
 import { AppText } from '@/components/common/AppText';
-import { AppDrawerParamList } from './types';
-import { SalesNavigator } from '@/features/sales/navigation/SalesNavigator';
-import { HrmsNavigator } from '@/features/hrms/navigation/HrmsNavigator';
-import { AttendanceNavigator } from '@/features/attendance/navigation/AttendanceNavigator';
-import { LeaveNavigator } from '@/features/leave/navigation/LeaveNavigator';
+import { AppDrawerParamList, MainTabParamList } from './types';
 import { hrmsApi } from '@/services/api/hrms.api';
-import { ProfileScreen } from '@/features/profile/screens/ProfileScreen';
+import { ProfileNavigator } from '@/features/profile/navigation/ProfileNavigator';
+import { MainTabsNavigator } from './MainTabsNavigator';
 import { useAppSelector, useAppDispatch } from '@/app/store/hooks';
 import { logout } from '@/app/store/slices/authSlice';
 import { clearTokens } from '@/services/storage/secureStorage';
@@ -36,6 +34,13 @@ type DrawerSection = { title?: string; items: DrawerNavItem[] };
 const DRAWER_SECTIONS: DrawerSection[] = [
   {
     items: [
+      {
+        name: 'HomeStack',
+        label: 'Home',
+        subtitle: 'Clock in, team & colleagues',
+        Icon: House,
+        requires: 'hr.employee.view',
+      },
       {
         name: 'SalesStack',
         label: 'Sales',
@@ -151,10 +156,17 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
       handleLogout();
       return;
     }
-    props.navigation.navigate(item.name as keyof AppDrawerParamList);
+    // Sections live in the footer tabs inside "Main"; Profile is its own screen.
+    // The drawer only auto-closes when its own route changes, and every
+    // section shares "Main", so close it ourselves or it stays open on top.
+    props.navigation.closeDrawer();
+    if (item.name === 'ProfileScreen') props.navigation.navigate('ProfileScreen');
+    else props.navigation.navigate('Main', { screen: item.name as keyof MainTabParamList });
   };
 
-  const currentRouteName = props.state.routes[props.state.index]?.name;
+  // Highlight the footer tab that's showing (or Profile).
+  const drawerRoute = props.state.routes[props.state.index];
+  const currentRouteName = drawerRoute?.name === 'Main' ? getFocusedRouteNameFromRoute(drawerRoute) ?? 'HomeStack' : drawerRoute?.name;
 
   return (
     <View style={[styles.drawer, { backgroundColor: theme.colors.surface }]}>
@@ -242,12 +254,12 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
 
 export function AppDrawerNavigator() {
   usePostLoginPermissions();
-  const role = useAppSelector(s => s.auth.user?.role);
 
   return (
     <Drawer.Navigator
-      // HR admins have no Sales access, so they start in their HR workspace.
-      initialRouteName={role === 'HR_ADMIN' ? 'HrmsStack' : 'SalesStack'}
+      // Everyone starts on the HR Home (clock in, team, colleagues); Sales and
+      // the rest are one tap away in the drawer.
+      initialRouteName="Main"
       drawerContent={props => <CustomDrawerContent {...props} />}
       screenOptions={{
         headerShown: false,
@@ -257,11 +269,8 @@ export function AppDrawerNavigator() {
         swipeEdgeWidth: 60,
       }}
     >
-      <Drawer.Screen name="SalesStack" component={SalesNavigator} />
-      <Drawer.Screen name="AttendanceStack" component={AttendanceNavigator} />
-      <Drawer.Screen name="LeaveStack" component={LeaveNavigator} />
-      <Drawer.Screen name="HrmsStack" component={HrmsNavigator} />
-      <Drawer.Screen name="ProfileScreen" component={ProfileScreen} />
+      <Drawer.Screen name="Main" component={MainTabsNavigator} />
+      <Drawer.Screen name="ProfileScreen" component={ProfileNavigator} />
     </Drawer.Navigator>
   );
 }

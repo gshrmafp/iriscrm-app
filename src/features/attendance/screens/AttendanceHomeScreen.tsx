@@ -5,13 +5,12 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNetInfo } from '@react-native-community/netinfo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronRight, History, FileText, Inbox, WifiOff } from 'lucide-react-native';
+import { ChevronRight, Clock3, History, FileText, Inbox, WifiOff } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
 import { ATTENDANCE_KEYS, attendanceApi, minute12 } from '@/services/api/attendance.api';
 import { hrmsApi } from '@/services/api/hrms.api';
-import { ClockCard } from '@/features/attendance/components/ClockCard';
 import { DayLogCard } from '@/features/attendance/components/DayLogCard';
 import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuButton';
 import { AttendanceStackParamList } from '@/features/attendance/navigation/types';
@@ -34,7 +33,7 @@ export function AttendanceHomeScreen() {
   const navigation = useNavigation<Nav>();
   const queryClient = useQueryClient();
   const net = useNetInfo();
-  const now = useNow(30000);
+  const now = useNow(1000);
   const today = useQuery({ queryKey: ATTENDANCE_KEYS.today, queryFn: () => attendanceApi.today().then(r => r.data), refetchInterval: 60000 });
   const permissions = useQuery({ queryKey: ['auth', 'my-permissions'], queryFn: () => hrmsApi.myPermissions().then(r => r.data), staleTime: 300000 });
   const canApprove = !!permissions.data?.some(p => p === 'hr.attendance.team' || p === 'hr.attendance.manage');
@@ -60,7 +59,7 @@ export function AttendanceHomeScreen() {
       ) : null}
 
       <ScrollView showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 96 }]}
+        contentContainerStyle={[styles.scroll, { paddingBottom: 96 }]}
         refreshControl={
           <RefreshControl
             refreshing={today.isRefetching}
@@ -69,7 +68,18 @@ export function AttendanceHomeScreen() {
           />
         }
       >
-        <ClockCard />
+        {/* Clocking in / out lives on Home only. */}
+        <TouchableOpacity
+          activeOpacity={0.75}
+          onPress={() => navigation.getParent()?.navigate('HomeStack', { screen: 'HrHome' })}
+          style={[styles.clockLink, { backgroundColor: theme.colors.primaryLight, borderColor: `${theme.colors.primary}33` }]}
+        >
+          <Clock3 size={18} color={theme.colors.primary} />
+          <AppText style={styles.clockLinkText} color={theme.colors.primary}>
+            {data?.nextAction === 'OUT' ? 'Clocked in — clock out from Home' : 'Clock in or out from Home'}
+          </AppText>
+          <ChevronRight size={18} color={theme.colors.primary} />
+        </TouchableOpacity>
 
         {today.isLoading ? (
           <ActivityIndicator color={theme.colors.primary} style={styles.loader} />
@@ -111,7 +121,7 @@ export function AttendanceHomeScreen() {
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 12, backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border }]}>
+      <View style={[styles.footer, { paddingBottom: 12, backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border }]}>
         <TouchableOpacity onPress={() => navigation.navigate('RegularizationForm')} style={[styles.raise, { backgroundColor: theme.colors.primary }]} accessibilityRole="button">
           <AppText style={styles.raiseText} color="#FFF">Raise Request</AppText>
         </TouchableOpacity>
@@ -128,6 +138,8 @@ const styles = StyleSheet.create({
   small: { fontSize: 12, fontFamily: 'Inter-Regular' },
   scroll: { padding: 14, gap: 14 },
   loader: { marginTop: 24 },
+  clockLink: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12 },
+  clockLinkText: { flex: 1, fontSize: 14, fontFamily: 'Inter-SemiBold' },
   section: { fontSize: 16, fontFamily: 'Inter-Bold', marginTop: 4 },
   links: { borderWidth: 1, borderRadius: 14, overflow: 'hidden' },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },

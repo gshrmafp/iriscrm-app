@@ -31,9 +31,8 @@ import { identityApi } from '@/services/api/identity.api';
 import { isDueToday, isOverdue } from '@/utils/date';
 import { DARK_NAVY } from '@/constants/brandColors';
 import { SalesStackParamList } from '@/features/sales/navigation/types';
-import { hrmsApi } from '@/services/api/hrms.api';
-import { ClockCard } from '@/features/attendance/components/ClockCard';
 import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuButton';
+import { SalesSubNav } from '@/features/sales/navigation/SalesSubNav';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
@@ -293,13 +292,6 @@ function TeamPerformanceRowCard({ row, name, onPress }: { row: TeamPerformanceRo
 export function DashboardScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
-  // Clock In / Clock Out card for anyone who marks their own attendance.
-  const { data: myPermissions } = useQuery({
-    queryKey: ['auth', 'my-permissions'],
-    queryFn: () => hrmsApi.myPermissions().then(r => r.data),
-    staleTime: 5 * 60_000,
-  });
-  const canClock = !!myPermissions?.includes('hr.attendance.self');
   const user = useAppSelector(s => s.auth.user);
   const [refreshKey, setRefreshKey] = React.useState(0);
   const [dateRange, setDateRange] = React.useState<DateRangeValue>({});
@@ -381,16 +373,14 @@ export function DashboardScreen() {
   return (
     <Screen edges={['left', 'right']}>
       <ScreenHeader name={name} onBellPress={() => navigation.navigate('Notifications')} />
+      <View style={[st.subNav, { backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
+        <SalesSubNav />
+      </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={st.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.colors.primary} colors={[theme.colors.primary]} />}
       >
-        {canClock ? (
-          <View style={st.clockWrap}>
-            <ClockCard onOpen={() => navigation.getParent()?.navigate('AttendanceStack', { screen: 'AttendanceHome' })} />
-          </View>
-        ) : null}
         {isInitialLoad ? <SkeletonScreen /> : (
           <>
             {/* Date banner */}
@@ -525,13 +515,12 @@ const st = StyleSheet.create({
   screenHeader: {
     flexDirection: 'row', alignItems: 'flex-end',
     paddingHorizontal: 16, paddingBottom: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   brandLabel: { fontSize: 10, fontFamily: 'Inter-SemiBold', letterSpacing: 1.2, marginBottom: 1 },
   headerName: { fontSize: 18, fontFamily: 'Inter-SemiBold', lineHeight: 22 },
   scroll: { paddingBottom: 24 },
   menuWrap: { marginRight: 6, marginBottom: 2 },
-  clockWrap: { marginHorizontal: 16, marginTop: 12 },
+  subNav: { paddingHorizontal: 16, paddingBottom: 10 },
 
   greetCard: {
     marginHorizontal: 16, marginTop: 12, borderRadius: 14,

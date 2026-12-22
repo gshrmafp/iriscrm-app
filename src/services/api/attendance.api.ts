@@ -172,6 +172,15 @@ export function formatDuration(minutes: number) {
   return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
 }
 
+// Live counter while punched in, to the second: "2h 05m 37s".
+export function formatDurationLive(minutes: number) {
+  const total = Math.max(0, Math.floor(minutes * 60));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+}
+
 export function minuteLabel(minute: number) {
   const m = ((minute % 1440) + 1440) % 1440;
   return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;

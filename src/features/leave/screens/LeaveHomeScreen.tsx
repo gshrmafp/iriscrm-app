@@ -54,7 +54,7 @@ export function LeaveHomeScreen() {
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 84 }]}
+        contentContainerStyle={[styles.scroll, { paddingBottom: 84 }]}
         refreshControl={<RefreshControl refreshing={balances.isRefetching || requests.isRefetching} onRefresh={() => queryClient.invalidateQueries({ queryKey: LEAVE_KEYS.root })} tintColor={theme.colors.primary} />}
       >
         {/* Balances */}
@@ -145,7 +145,7 @@ export function LeaveHomeScreen() {
         )}
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: insets.bottom + 10, backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border }]}>
+      <View style={[styles.footer, { paddingBottom: 10, backgroundColor: theme.colors.surface, borderTopColor: theme.colors.border }]}>
         <TouchableOpacity onPress={() => navigation.navigate('ApplyLeave')} style={[styles.apply, { backgroundColor: theme.colors.primary }]} accessibilityRole="button">
           <AppText style={styles.applyText} color="#FFF">Apply Leave</AppText>
         </TouchableOpacity>

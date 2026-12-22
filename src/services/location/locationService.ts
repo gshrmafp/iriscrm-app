@@ -2,9 +2,13 @@ import { Platform, Linking, Alert } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
 import { LocationCoords } from './locationTypes';
 
+// Android: use Google's fused provider (GPS + Wi-Fi + cell). With 'auto' the
+// library stays on the raw GPS chip whenever enableHighAccuracy is set, which
+// gets no fix indoors — punch in/out then waits forever for a location.
+// ('playServices' quietly stays on the plain provider if Play Services is missing.)
 Geolocation.setRNConfiguration({
   skipPermissionRequests: true,
-  locationProvider: 'auto',
+  locationProvider: Platform.OS === 'android' ? 'playServices' : 'auto',
 });
 
 // watchPosition keeps the location subsystem open and resolves with whatever
@@ -35,7 +39,7 @@ export function getCurrentLocation(timeoutMs = 20000): Promise<LocationCoords> {
         }
         // else: transient — keep watching, the overall timeout below covers a full failure.
       },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: timeoutMs },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: timeoutMs, interval: 2000, fastestInterval: 1000 },
     );
     setTimeout(() => {
       if (settled) return;
@@ -87,7 +91,7 @@ export function getBestLocation({
       err => {
         if (err.code === 1) finish(() => reject(err));
       },
-      { enableHighAccuracy: true, maximumAge: 0, timeout: timeoutMs, distanceFilter: 0 },
+      { enableHighAccuracy: true, maximumAge: 0, timeout: timeoutMs, distanceFilter: 0, interval: 2000, fastestInterval: 1000 },
     );
     const timer = setTimeout(() => {
       finish(() => (best ? resolve(best) : reject({ code: 2, message: 'Timed out waiting for location' })));

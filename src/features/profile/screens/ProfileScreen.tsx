@@ -1,6 +1,6 @@
 import React from 'react';
-import { ScrollView, View, TouchableOpacity, StyleSheet, Alert, Linking } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { ScrollView, View, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme, useThemeMode } from '@/design-system';
@@ -18,6 +18,8 @@ import {
   ChevronRight, Mail, Briefcase, MapPin, Hash, Calendar, Clock,
 } from 'lucide-react-native';
 import { SalesStackParamList } from '@/features/sales/navigation/types';
+import { AppDrawerParamList } from '@/app/navigation/types';
+import { openActivity, RecentActivityCard } from '@/features/home/components/RecentActivityCard';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
@@ -89,6 +91,7 @@ export function ProfileScreen() {
   const user = useAppSelector(s => s.auth.user);
   const dispatch = useAppDispatch();
   const navigation = useNavigation<Nav>();
+  const drawerNav = useNavigation<NavigationProp<AppDrawerParamList>>();
   const insets = useSafeAreaInsets();
 
   const { data: profile } = useQuery({
@@ -269,6 +272,11 @@ export function ProfileScreen() {
           />
         </MenuCard>
 
+        {/* Your last 30 days: clock in/out, leave, approvals, leads, follow-ups. */}
+        <View style={styles.activity}>
+          <RecentActivityCard onOpen={a => openActivity(drawerNav, a)} />
+        </View>
+
         <AppText style={styles.version} color={theme.colors.textMuted}>IRIS CRM · v1.0.0</AppText>
       </ScrollView>
     </Screen>
@@ -277,6 +285,7 @@ export function ProfileScreen() {
 
 const styles = StyleSheet.create({
   scroll: { paddingBottom: 40 },
+  activity: { paddingHorizontal: 16, marginBottom: 20 },
   pageHeaderRow: { flexDirection: 'row', alignItems: 'center' },
   flex1: { flex: 1 },
   pageHeader: {

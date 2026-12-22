@@ -5,7 +5,6 @@ export type SalesTabParamList = {
   Home: undefined;
   Leads: { filter?: string; ownerId?: string } | undefined;
   Activities: undefined;
-  Profile: undefined;
 };
 
 export type SalesStackParamList = {

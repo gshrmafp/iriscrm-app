@@ -9,7 +9,9 @@ import {
   attendanceApi,
   dayBadge,
   formatDistance,
+  formatClock,
   formatDuration,
+  formatDurationLive,
   minute12,
   nearestFence,
   shortAddress,
@@ -52,9 +54,16 @@ export function ClockCard({ onOpen }: { onOpen?: () => void }) {
   const key = fix ? `${fix.latitude.toFixed(3)},${fix.longitude.toFixed(3)}` : null;
   const place = useQuery({
     queryKey: ['geo', 'reverse', key],
-    queryFn: () => attendanceApi.reverseGeocode(fix!.latitude, fix!.longitude).then(r => r.data.address),
+    // An empty answer (free geocoder busy) is retried, not cached for good.
+    queryFn: async () => {
+      const address = (await attendanceApi.reverseGeocode(fix!.latitude, fix!.longitude)).data.address;
+      if (!address) throw new Error('No address yet');
+      return address;
+    },
     enabled: !!key,
     staleTime: Infinity,
+    retry: 3,
+    retryDelay: attempt => 2000 * (attempt + 1),
   });
   const match = useMemo(() => (data && fix ? nearestFence(fix, data.fences) : null), [data, fix]);
 
@@ -104,9 +113,18 @@ export function ClockCard({ onOpen }: { onOpen?: () => void }) {
             <IdCard size={22} color="#FFF" />
           </View>
           <View style={styles.flex1}>
-            <AppText style={styles.date} color={theme.colors.textSecondary}>{dateLabel}</AppText>
+            <View style={styles.dateRow}>
+              <AppText style={styles.date} color={theme.colors.textSecondary}>{dateLabel}</AppText>
+              {isIn && data.openSince ? (
+                <View style={[styles.livePill, { backgroundColor: theme.colors.successLight }]}>
+                  <View style={[styles.liveDot, { backgroundColor: theme.colors.success }]} />
+                  <AppText style={styles.liveText} color={theme.colors.success}>In since {formatClock(data.openSince)}</AppText>
+                </View>
+              ) : null}
+            </View>
             <AppText style={styles.hours} color={theme.colors.text}>
-              {formatDuration(worked)}
+              {/* Ticks every second while punched in. */}
+              {isIn ? formatDurationLive(worked) : formatDuration(worked)}
               {shiftLen ? <AppText style={styles.hoursOf} color={theme.colors.textMuted}>{` / ${Math.round(shiftLen / 6) / 10}h`}</AppText> : null}
             </AppText>
           </View>
@@ -161,7 +179,11 @@ const styles = StyleSheet.create({
   mainRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 10 },
   iconTile: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   date: { fontSize: 14, fontFamily: 'Inter-Medium' },
-  hours: { fontSize: 18, fontFamily: 'Inter-Bold', marginTop: 1 },
+  hours: { fontSize: 18, fontFamily: 'Inter-Bold', marginTop: 1, fontVariant: ['tabular-nums'] },
+  dateRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
+  livePill: { flexDirection: 'row', alignItems: 'center', gap: 5, borderRadius: 10, paddingHorizontal: 7, paddingVertical: 2 },
+  liveDot: { width: 6, height: 6, borderRadius: 3 },
+  liveText: { fontSize: 11, fontFamily: 'Inter-SemiBold' },
   hoursOf: { fontSize: 14, fontFamily: 'Inter-Medium' },
   whereRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   where: { flex: 1, fontSize: 12, fontFamily: 'Inter-Medium' },

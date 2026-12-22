@@ -3,7 +3,7 @@ import { Image, Linking, StyleSheet, TouchableOpacity, View } from 'react-native
 import { ArrowDownLeft, ArrowUpRight, MapPin, ImageOff } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
 import { AppText } from '@/components/common/AppText';
-import { AttendanceDay, AttendancePunch, dayBadge, formatClock, formatDuration, shortAddress } from '@/services/api/attendance.api';
+import { AttendanceDay, AttendancePunch, dayBadge, formatClock, formatDuration, formatDurationLive, shortAddress } from '@/services/api/attendance.api';
 import { useSelfieSource } from '@/features/attendance/hooks/useAuthImage';
 import { badgeColors } from './ClockCard';
 
@@ -80,10 +80,10 @@ export function DayLogCard({
       </View>
       <View style={[styles.hoursRow, { borderTopColor: theme.colors.border, borderBottomColor: theme.colors.border }]}>
         <AppText style={styles.small} color={theme.colors.textMuted}>
-          Effective hours <AppText style={styles.smallBold} color={theme.colors.text}>{formatDuration(effective)}</AppText>
+          Effective hours <AppText style={styles.smallBold} color={theme.colors.text}>{isOpen ? formatDurationLive(effective) : formatDuration(effective)}</AppText>
         </AppText>
         <AppText style={styles.small} color={theme.colors.textMuted}>
-          Gross hours <AppText style={styles.smallBold} color={theme.colors.text}>{formatDuration(gross)}</AppText>
+          Gross hours <AppText style={styles.smallBold} color={theme.colors.text}>{isOpen ? formatDurationLive(gross) : formatDuration(gross)}</AppText>
         </AppText>
       </View>
       <View style={styles.section}>
