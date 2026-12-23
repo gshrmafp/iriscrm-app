@@ -7,7 +7,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  Plus, TrendingUp, Users, Clock, Building2,
+  Plus, Building2,
   Phone, Mail, CalendarCheck, MapPin, User,
   ChevronRight, CheckCircle2,
 } from 'lucide-react-native';
@@ -29,10 +29,8 @@ import {
 import { customersApi } from '@/services/api/customers.api';
 import { identityApi } from '@/services/api/identity.api';
 import { isDueToday, isOverdue } from '@/utils/date';
-import { DARK_NAVY } from '@/constants/brandColors';
 import { SalesStackParamList } from '@/features/sales/navigation/types';
 import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuButton';
-import { SalesSubNav } from '@/features/sales/navigation/SalesSubNav';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
@@ -45,15 +43,31 @@ const MANAGER_ROLES = ['SALES_MANAGER', 'REGIONAL_ADMIN', 'SUPER_ADMIN'];
 // Per-stage presentation for the 7-stage Lead Journey breakdown — mirrors
 // the same labels/colors used on web (Dashboard's STAGE_META / Leads
 // list's deriveLeadStage) so the app reads consistently everywhere.
-const STAGE_META: Record<LeadStageFilter, { label: string; dotColor: string }> = {
-  NEW_LEAD: { label: 'New Visit', dotColor: '#F59E0B' },
-  CONTACTED: { label: 'Contacted', dotColor: '#3B82F6' },
-  QUALIFIED: { label: 'Qualified', dotColor: '#059669' },
-  QUOTATION: { label: 'Quotation', dotColor: '#D97706' },
-  MEETING: { label: 'Meeting', dotColor: '#4338CA' },
-  PURCHASE_ORDER: { label: 'PO', dotColor: '#15803D' },
-  LOST: { label: 'Lost', dotColor: '#DC2626' },
+type Tone = 'info' | 'primary' | 'teal' | 'purple' | 'warning' | 'success' | 'error';
+
+const STAGE_META: Record<LeadStageFilter, { label: string; tone: Tone }> = {
+  NEW_LEAD: { label: 'New visit', tone: 'info' },
+  CONTACTED: { label: 'Contacted', tone: 'primary' },
+  QUALIFIED: { label: 'Qualified', tone: 'teal' },
+  QUOTATION: { label: 'Quotation', tone: 'purple' },
+  MEETING: { label: 'Meeting', tone: 'warning' },
+  PURCHASE_ORDER: { label: 'Purchase order', tone: 'success' },
+  LOST: { label: 'Lost', tone: 'error' },
 };
+
+// Theme colours for a tone: text/icon, tinted background, and a solid dot.
+function toneOf(theme: ReturnType<typeof useTheme>, tone: Tone) {
+  const c = theme.colors;
+  return {
+    info: { fg: c.info, bg: c.infoBg, dot: c.infoSolid },
+    primary: { fg: c.primary, bg: c.primarySubtle, dot: c.primary },
+    teal: { fg: c.teal, bg: c.tealBg, dot: c.teal },
+    purple: { fg: c.purple, bg: c.purpleBg, dot: c.purple },
+    warning: { fg: c.warning, bg: c.warningBg, dot: c.warningSolid },
+    success: { fg: c.success, bg: c.successBg, dot: c.successSolid },
+    error: { fg: c.error, bg: c.errorBg, dot: c.errorSolid },
+  }[tone];
+}
 
 /* ── Helpers ──────────────────────────────────────────────────────── */
 
@@ -64,12 +78,16 @@ function greeting(name: string) {
 }
 
 function fmtDate() {
-  return new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' }).toUpperCase();
+  return new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'short' });
 }
 
+// ₹1.81 Cr / ₹4.2 L / ₹12.5 K — fits a phone; the exact amount is shown underneath.
 function formatPipeline(val?: number) {
-  if (!val) return '—';
-  return `₹${val.toLocaleString('en-IN')}`;
+  if (!val) return '₹0';
+  if (val >= 1e7) return `₹${(val / 1e7).toFixed(2)} Cr`;
+  if (val >= 1e5) return `₹${(val / 1e5).toFixed(2)} L`;
+  if (val >= 1e3) return `₹${(val / 1e3).toFixed(1)} K`;
+  return `₹${val}`;
 }
 
 function isWithinNextWeek(dateStr?: string | null): boolean {
@@ -125,40 +143,36 @@ function Bone({ width, height, radius = 6, style }: { width: number | string; he
 
 function SkeletonScreen() {
   const theme = useTheme();
+  const card = { backgroundColor: theme.colors.surface };
   return (
     <>
-      {/* Greeting */}
-      <View style={[st.greetCard, { backgroundColor: DARK_NAVY }]}>
-        <View style={{ flex: 1, gap: 8 }}>
-          <Bone width={100} height={10} style={{ opacity: 0.25 }} />
-          <Bone width={180} height={20} style={{ opacity: 0.25 }} />
-          <Bone width={140} height={12} style={{ opacity: 0.25 }} />
-        </View>
-      </View>
-      {/* Stats */}
-      <View style={st.statsRow}>
-        {[1, 2, 3, 4].map(i => (
-          <View key={i} style={[st.miniStat, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-            <Bone width={28} height={28} radius={8} />
-            <Bone width={30} height={18} radius={4} style={{ marginTop: 6 }} />
-            <Bone width={50} height={9} radius={3} style={{ marginTop: 4 }} />
-          </View>
-        ))}
-      </View>
-      {/* Leads */}
-      {[1, 2].map(i => (
-        <View key={i} style={{ paddingHorizontal: 16, marginTop: 16 }}>
-          <Bone width={120} height={14} style={{ marginBottom: 10 }} />
-          {[1, 2].map(j => (
-            <View key={j} style={[st.leadRow, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-              <Bone width={32} height={32} radius={8} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <Bone width={'60%' as any} height={13} />
-                <Bone width={'40%' as any} height={10} />
-              </View>
-              <Bone width={30} height={10} />
+      <View style={[st.kpiCard, card]}>
+        <Bone width={90} height={10} />
+        <Bone width={140} height={24} style={st.mt6} />
+        <View style={[st.kpiStrip, { borderTopColor: theme.colors.divider }]}>
+          {[1, 2, 3].map(i => (
+            <View key={i} style={st.kpiCell}>
+              <Bone width={50} height={9} />
+              <Bone width={36} height={18} style={st.mt6} />
             </View>
           ))}
+        </View>
+      </View>
+      {[1, 2].map(i => (
+        <View key={i} style={st.section}>
+          <Bone width={120} height={14} style={st.mb8} />
+          <View style={[st.group, card]}>
+            {[1, 2].map(j => (
+              <View key={j} style={st.row}>
+                <Bone width={32} height={32} radius={6} />
+                <View style={st.rowText}>
+                  <Bone width={'60%'} height={12} />
+                  <Bone width={'40%'} height={10} style={st.mt6} />
+                </View>
+                <Bone width={28} height={10} />
+              </View>
+            ))}
+          </View>
         </View>
       ))}
     </>
@@ -167,87 +181,121 @@ function SkeletonScreen() {
 
 /* ── Components ───────────────────────────────────────────────────── */
 
-function ScreenHeader({ name, onBellPress }: { name: string; onBellPress: () => void }) {
+function ScreenHeader({ name, onBellPress, onCreate }: { name: string; onBellPress: () => void; onCreate: () => void }) {
   const theme = useTheme();
+  const c = theme.colors;
   const insets = useSafeAreaInsets();
   return (
-    <View style={[st.screenHeader, { paddingTop: insets.top + 4, backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border }]}>
-      <View style={st.menuWrap}><DrawerMenuButton /></View>
-      <View style={{ flex: 1 }}>
-        <AppText style={st.brandLabel} color={theme.colors.primary}>IRIS CRM</AppText>
-        <AppText style={st.headerName} color={theme.colors.text}>{greeting(name)}</AppText>
+    <View style={[st.screenHeader, { paddingTop: insets.top + 6, backgroundColor: c.surface }]}>
+      <DrawerMenuButton />
+      <View style={st.headerText}>
+        <AppText style={st.headerDate} color={c.textMuted} numberOfLines={1}>{fmtDate()}</AppText>
+        <AppText style={st.headerName} color={c.text} numberOfLines={1}>{greeting(name)}</AppText>
       </View>
-      <NotificationBell onPress={onBellPress} />
+      <TouchableOpacity
+        onPress={onCreate}
+        activeOpacity={0.8}
+        style={[st.headerBtn, { backgroundColor: c.primary }]}
+        accessibilityRole="button"
+        accessibilityLabel="New lead"
+      >
+        <Plus size={20} color={c.onPrimary} strokeWidth={2.25} />
+      </TouchableOpacity>
+      <NotificationBell onPress={onBellPress} size={40} />
     </View>
   );
 }
 
-function LeadRow({ lead, onPress }: { lead: JourneyRecentLead; onPress: () => void }) {
+// One surface card holding rows split by inset hairlines (no per-row borders).
+function Group({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
-  const step = lead.currentStep ?? 1;
-  const displayName = lead.companyName || lead.contactName || 'New Lead';
-  const age = timeAgo(lead.updatedAt);
-  const isDraft = step < 3;
-
+  const rows = React.Children.toArray(children).filter(Boolean);
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={[st.leadRow, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-      <View style={[st.leadIcon, { backgroundColor: isDraft ? '#FEF3C7' : '#D1FAE5' }]}>
-        {step <= 1
-          ? <MapPin size={14} color="#D97706" strokeWidth={2} />
-          : step === 2
-            ? <User size={14} color="#D97706" strokeWidth={2} />
-            : <CheckCircle2 size={14} color="#059669" strokeWidth={2} />
-        }
+    <View style={[st.group, { backgroundColor: theme.colors.surface }]}>
+      {rows.map((row, i) => (
+        <View key={i}>
+          {i > 0 ? <View style={[st.divider, { backgroundColor: theme.colors.divider }]} /> : null}
+          {row}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function Row({
+  icon: Icon, tone, title, meta, right, rightTone, onPress, chevron = true, leading,
+}: {
+  icon?: React.ComponentType<any>;
+  tone: Tone | 'neutral';
+  title: string;
+  meta?: string;
+  right?: string;
+  rightTone?: string;
+  onPress?: () => void;
+  chevron?: boolean;
+  leading?: React.ReactNode;
+}) {
+  const theme = useTheme();
+  const c = theme.colors;
+  const t = tone === 'neutral' ? { fg: c.textSecondary, bg: c.surfaceMuted } : toneOf(theme, tone);
+  return (
+    <TouchableOpacity onPress={onPress} disabled={!onPress} activeOpacity={0.6} style={st.row}>
+      {leading ?? (
+        <View style={[st.rowIcon, { backgroundColor: t.bg }]}>
+          {Icon ? <Icon size={16} color={t.fg} strokeWidth={2} /> : null}
+        </View>
+      )}
+      <View style={st.rowText}>
+        <AppText style={st.rowTitle} color={c.text} numberOfLines={1}>{title}</AppText>
+        {meta ? <AppText style={st.rowMeta} color={c.textMuted} numberOfLines={1}>{meta}</AppText> : null}
       </View>
-      <View style={{ flex: 1 }}>
-        <AppText style={st.leadName} color={theme.colors.text} numberOfLines={1}>{displayName}</AppText>
-        <AppText style={st.leadMeta} color={theme.colors.textMuted}>
-          {lead.refNo}{isDraft ? ` · Step ${step}/3` : ''}
-        </AppText>
-      </View>
-      <AppText style={st.leadAge} color={theme.colors.textMuted}>{age}</AppText>
-      <ChevronRight size={14} color={theme.colors.textMuted} strokeWidth={2} />
+      {right ? <AppText style={st.rowRight} color={rightTone ?? c.textMuted} numberOfLines={1}>{right}</AppText> : null}
+      {chevron && onPress ? <ChevronRight size={16} color={c.textPlaceholder} strokeWidth={2} /> : null}
     </TouchableOpacity>
+  );
+}
+
+function LeadRow({ lead, tone, onPress }: { lead: JourneyRecentLead; tone: Tone; onPress: () => void }) {
+  const step = lead.currentStep ?? 1;
+  const isDraft = step < 3;
+  return (
+    <Row
+      icon={step <= 1 ? MapPin : step === 2 ? User : CheckCircle2}
+      tone={isDraft ? 'neutral' : tone}
+      title={lead.companyName || lead.contactName || 'New lead'}
+      meta={`${lead.refNo}${isDraft ? ` · Draft, step ${step} of 3` : ''}`}
+      right={timeAgo(lead.updatedAt)}
+      onPress={onPress}
+    />
   );
 }
 
 function FollowUpRow({ item, onPress }: { item: FollowUp; onPress: () => void }) {
   const theme = useTheme();
-  const overdue = isOverdue(item.nextActionAt);
+  const overdue = isOverdue(item.nextActionAt) && !isDueToday(item.nextActionAt);
   const dueToday = isDueToday(item.nextActionAt);
   const dateLabel = item.nextActionAt ? formatShortDate(item.nextActionAt) : '';
-  const ChannelIcon = CHANNEL_ICON[item.channel] ?? CalendarCheck;
-
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={[st.leadRow, { backgroundColor: theme.colors.surface, borderColor: overdue ? '#FECACA' : theme.colors.border }]}>
-      <View style={[st.leadIcon, { backgroundColor: overdue ? '#FEE2E2' : dueToday ? '#FEF3C7' : theme.colors.primaryLight }]}>
-        <ChannelIcon size={14} color={overdue ? '#DC2626' : dueToday ? '#D97706' : theme.colors.primary} strokeWidth={2} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <AppText style={st.leadName} color={theme.colors.text} numberOfLines={1}>{item.note}</AppText>
-        {item.lead && (
-          <AppText style={st.leadMeta} color={theme.colors.textMuted} numberOfLines={1}>
-            {item.lead.companyName ?? item.lead.contactName}
-          </AppText>
-        )}
-      </View>
-      <AppText style={st.leadAge} color={overdue ? '#DC2626' : theme.colors.textMuted}>
-        {overdue ? 'Overdue' : dateLabel}
-      </AppText>
-    </TouchableOpacity>
+    <Row
+      icon={CHANNEL_ICON[item.channel] ?? CalendarCheck}
+      tone={overdue ? 'error' : dueToday ? 'warning' : 'primary'}
+      title={item.note || item.channel}
+      meta={item.lead ? item.lead.companyName ?? item.lead.contactName ?? undefined : undefined}
+      right={overdue ? 'Overdue' : dateLabel}
+      rightTone={overdue ? theme.colors.error : dueToday ? theme.colors.warning : undefined}
+      onPress={onPress}
+    />
   );
 }
 
-function SectionHeader({ title, count, dotColor, onViewAll }: { title: string; count: number; dotColor: string; onViewAll?: () => void }) {
+function SectionHeader({ title, count, tone, onViewAll }: { title: string; count: number; tone: Tone; onViewAll?: () => void }) {
   const theme = useTheme();
   return (
     <View style={st.sectionHeader}>
       <View style={st.sectionLeft}>
-        <View style={[st.sectionDot, { backgroundColor: dotColor }]} />
+        <View style={[st.sectionDot, { backgroundColor: toneOf(theme, tone).dot }]} />
         <AppText style={st.sectionTitle} color={theme.colors.text}>{title}</AppText>
-        <View style={[st.badge, { backgroundColor: dotColor + '22' }]}>
-          <AppText style={st.badgeText} color={dotColor}>{count}</AppText>
-        </View>
+        <AppText style={st.sectionCount} color={theme.colors.textMuted}>{count}</AppText>
       </View>
       {onViewAll && (
         <TouchableOpacity onPress={onViewAll} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
@@ -270,20 +318,18 @@ function TeamPerformanceRowCard({ row, name, onPress }: { row: TeamPerformanceRo
   const open = row.counts.QUOTATION + row.counts.MEETING;
   const won = row.counts.PURCHASE_ORDER;
   const lost = row.counts.LOST;
-
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={[st.leadRow, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-      <View style={[st.leadIcon, { backgroundColor: theme.colors.primaryLight }]}>
-        <AppText style={{ fontSize: 11, fontFamily: 'Inter-Bold' }} color={theme.colors.primary}>{initialsOf(name)}</AppText>
-      </View>
-      <View style={{ flex: 1 }}>
-        <AppText style={st.leadName} color={theme.colors.text} numberOfLines={1}>{name}</AppText>
-        <AppText style={st.leadMeta} color={theme.colors.textMuted}>
-          {open} open · {won} won · {lost} lost
-        </AppText>
-      </View>
-      <ChevronRight size={14} color={theme.colors.textMuted} strokeWidth={2} />
-    </TouchableOpacity>
+    <Row
+      tone="primary"
+      leading={
+        <View style={[st.avatar, { backgroundColor: theme.colors.primarySubtle }]}>
+          <AppText style={st.avatarText} color={theme.colors.primary}>{initialsOf(name)}</AppText>
+        </View>
+      }
+      title={name}
+      meta={`${open} open · ${won} won · ${lost} lost`}
+      onPress={onPress}
+    />
   );
 }
 
@@ -372,10 +418,7 @@ export function DashboardScreen() {
 
   return (
     <Screen edges={['left', 'right']}>
-      <ScreenHeader name={name} onBellPress={() => navigation.navigate('Notifications')} />
-      <View style={[st.subNav, { backgroundColor: theme.colors.surface, borderBottomColor: theme.colors.border, borderBottomWidth: StyleSheet.hairlineWidth }]}>
-        <SalesSubNav />
-      </View>
+      <ScreenHeader name={name} onBellPress={() => navigation.navigate('Notifications')} onCreate={() => navigation.navigate('LeadCreate')} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={st.scroll}
@@ -383,43 +426,39 @@ export function DashboardScreen() {
       >
         {isInitialLoad ? <SkeletonScreen /> : (
           <>
-            {/* Date banner */}
-            <View style={[st.greetCard, { backgroundColor: DARK_NAVY }]}>
-              <View style={{ flex: 1 }}>
-                <AppText style={st.greetDate}>{fmtDate()}</AppText>
-                <AppText style={st.greetSub}>{"Here's your focus for today."}</AppText>
-              </View>
-              <TouchableOpacity onPress={() => navigation.navigate('LeadCreate')} style={st.fabMini} activeOpacity={0.8}>
-                <Plus size={18} color="#FFF" strokeWidth={2.5} />
-              </TouchableOpacity>
-            </View>
-
             {/* Time-range filter */}
             <View style={st.filterWrap}>
               <DateRangeFilter value={dateRange} onChange={setDateRange} />
             </View>
 
-            {/* Compact stats — single row */}
-            <View style={st.statsRow}>
-              <View style={[st.miniStat, { backgroundColor: DARK_NAVY, borderWidth: 0 }]}>
-                <TrendingUp size={16} color="rgba(255,255,255,0.7)" strokeWidth={2} />
-                <AppText style={st.miniStatValueDark}>{formatPipeline(pipelineValue)}</AppText>
-                <AppText style={st.miniStatLabelDark}>Pipeline</AppText>
+            {/* KPIs: pipeline on top, three counts below — all left-aligned */}
+            <View style={[st.kpiCard, { backgroundColor: theme.colors.surface }]}>
+              <AppText style={st.kpiLabel} color={theme.colors.textMuted}>Pipeline value</AppText>
+              <View style={st.kpiValueRow}>
+                <AppText style={st.kpiBig} color={theme.colors.text}>{formatPipeline(pipelineValue)}</AppText>
+                {pipelineValue && pipelineValue >= 1e3 ? (
+                  <AppText style={st.kpiExact} color={theme.colors.textMuted} numberOfLines={1}>
+                    ₹{pipelineValue.toLocaleString('en-IN')}
+                  </AppText>
+                ) : null}
               </View>
-              <View style={[st.miniStat, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-                <Users size={16} color={theme.colors.primary} strokeWidth={2} />
-                <AppText style={st.miniStatValue} color={theme.colors.text}>{totalLeads}</AppText>
-                <AppText style={st.miniStatLabel} color={theme.colors.textMuted}>Leads</AppText>
-              </View>
-              <View style={[st.miniStat, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-                <Clock size={16} color={theme.colors.primary} strokeWidth={2} />
-                <AppText style={st.miniStatValue} color={theme.colors.text}>{totalFollowUps}</AppText>
-                <AppText style={st.miniStatLabel} color={theme.colors.textMuted}>Follow-ups</AppText>
-              </View>
-              <View style={[st.miniStat, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-                <Building2 size={16} color={theme.colors.primary} strokeWidth={2} />
-                <AppText style={st.miniStatValue} color={theme.colors.text}>{totalCustomers}</AppText>
-                <AppText style={st.miniStatLabel} color={theme.colors.textMuted}>Customers</AppText>
+              <View style={[st.kpiStrip, { borderTopColor: theme.colors.divider }]}>
+                {[
+                  { label: 'Leads', value: totalLeads, onPress: () => goLeads() },
+                  { label: 'Follow-ups', value: totalFollowUps, onPress: () => navigation.navigate('SalesTabs', { screen: 'Activities' }) },
+                  { label: 'Customers', value: totalCustomers, onPress: undefined },
+                ].map((k, i) => (
+                  <TouchableOpacity
+                    key={k.label}
+                    onPress={k.onPress}
+                    disabled={!k.onPress}
+                    activeOpacity={0.6}
+                    style={[st.kpiCell, i > 0 && { borderLeftColor: theme.colors.divider, borderLeftWidth: StyleSheet.hairlineWidth }]}
+                  >
+                    <AppText style={st.kpiLabel} color={theme.colors.textMuted}>{k.label}</AppText>
+                    <AppText style={st.kpiValue} color={theme.colors.text}>{k.value.toLocaleString('en-IN')}</AppText>
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
 
@@ -432,18 +471,21 @@ export function DashboardScreen() {
                   <SectionHeader
                     title={meta.label}
                     count={stage.count}
-                    dotColor={meta.dotColor}
+                    tone={meta.tone}
                     onViewAll={() => goLeads(stage.stage)}
                   />
-                  {stage.recentLeads.slice(0, 3).map(lead => (
-                    <LeadRow
-                      key={lead.id}
-                      lead={lead}
-                      onPress={() => (lead.currentStep ?? 3) < 3
-                        ? navigation.navigate('LeadCreate', { resumeLeadId: lead.id })
-                        : navigation.navigate('LeadDetail', { id: lead.id })}
-                    />
-                  ))}
+                  <Group>
+                    {stage.recentLeads.slice(0, 3).map(lead => (
+                      <LeadRow
+                        key={lead.id}
+                        lead={lead}
+                        tone={meta.tone}
+                        onPress={() => (lead.currentStep ?? 3) < 3
+                          ? navigation.navigate('LeadCreate', { resumeLeadId: lead.id })
+                          : navigation.navigate('LeadDetail', { id: lead.id })}
+                      />
+                    ))}
+                  </Group>
                 </View>
               );
             })}
@@ -451,56 +493,67 @@ export function DashboardScreen() {
             {/* Team performance (managers/admins only) */}
             {isManager && teamPerformanceData && teamPerformanceData.length > 0 && (
               <View style={st.section}>
-                <SectionHeader title="Team Performance" count={teamPerformanceData.length} dotColor={theme.colors.primary} />
-                {teamPerformanceData.map(row => (
-                  <TeamPerformanceRowCard
-                    key={row.ownerId}
-                    row={row}
-                    name={nameFor(row.ownerId)}
-                    onPress={() => goLeads(undefined, row.ownerId)}
-                  />
-                ))}
+                <SectionHeader title="Team performance" count={teamPerformanceData.length} tone="primary" />
+                <Group>
+                  {teamPerformanceData.map(row => (
+                    <TeamPerformanceRowCard
+                      key={row.ownerId}
+                      row={row}
+                      name={nameFor(row.ownerId)}
+                      onPress={() => goLeads(undefined, row.ownerId)}
+                    />
+                  ))}
+                </Group>
               </View>
             )}
 
             {/* Overdue */}
             {overdueFollowUps.length > 0 && (
               <View style={st.section}>
-                <SectionHeader title="Overdue" count={overdueFollowUps.length} dotColor="#DC2626" />
-                {overdueFollowUps.slice(0, 3).map((item: FollowUp) => (
-                  <FollowUpRow key={item.id} item={item} onPress={() => item.lead && navigation.navigate('LeadDetail', { id: item.lead.id })} />
-                ))}
+                <SectionHeader title="Overdue" count={overdueFollowUps.length} tone="error" />
+                <Group>
+                  {overdueFollowUps.slice(0, 3).map((item: FollowUp) => (
+                    <FollowUpRow key={item.id} item={item} onPress={() => item.lead && navigation.navigate('LeadDetail', { id: item.lead.id })} />
+                  ))}
+                </Group>
               </View>
             )}
 
             {/* Today's follow-ups */}
             {todayFollowUps.length > 0 && (
               <View style={st.section}>
-                <SectionHeader title="Due Today" count={todayFollowUps.length} dotColor="#D97706" />
-                {todayFollowUps.slice(0, 4).map((item: FollowUp) => (
-                  <FollowUpRow key={item.id} item={item} onPress={() => item.lead && navigation.navigate('LeadDetail', { id: item.lead.id })} />
-                ))}
+                <SectionHeader title="Due today" count={todayFollowUps.length} tone="warning" />
+                <Group>
+                  {todayFollowUps.slice(0, 4).map((item: FollowUp) => (
+                    <FollowUpRow key={item.id} item={item} onPress={() => item.lead && navigation.navigate('LeadDetail', { id: item.lead.id })} />
+                  ))}
+                </Group>
               </View>
             )}
 
             {/* Upcoming */}
             {upcomingFollowUps.length > 0 && (
               <View style={st.section}>
-                <SectionHeader title="This Week" count={upcomingFollowUps.length} dotColor="#3B82F6" />
-                {upcomingFollowUps.slice(0, 4).map((item: FollowUp) => (
-                  <FollowUpRow key={item.id} item={item} onPress={() => item.lead && navigation.navigate('LeadDetail', { id: item.lead.id })} />
-                ))}
+                <SectionHeader title="This week" count={upcomingFollowUps.length} tone="info" />
+                <Group>
+                  {upcomingFollowUps.slice(0, 4).map((item: FollowUp) => (
+                    <FollowUpRow key={item.id} item={item} onPress={() => item.lead && navigation.navigate('LeadDetail', { id: item.lead.id })} />
+                  ))}
+                </Group>
               </View>
             )}
 
             {/* Empty */}
             {totalLeads === 0 && allFollowUps.length === 0 && (
-              <View style={[st.emptyCard, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-                <CalendarCheck size={24} color={theme.colors.textMuted} strokeWidth={1.5} />
-                <AppText style={st.emptyText} color={theme.colors.textMuted}>No leads or follow-ups yet</AppText>
+              <View style={[st.emptyCard, { backgroundColor: theme.colors.surface }]}>
+                <View style={[st.emptyIcon, { backgroundColor: theme.colors.surfaceMuted }]}>
+                  <CalendarCheck size={20} color={theme.colors.textMuted} strokeWidth={2} />
+                </View>
+                <AppText style={st.emptyTitle} color={theme.colors.text}>No leads or follow-ups yet</AppText>
+                <AppText style={st.emptyText} color={theme.colors.textMuted}>Leads you create show up here by stage.</AppText>
                 <TouchableOpacity onPress={() => navigation.navigate('LeadCreate')} style={[st.emptyBtn, { backgroundColor: theme.colors.primary }]} activeOpacity={0.8}>
-                  <Plus size={16} color="#FFF" strokeWidth={2.5} />
-                  <AppText style={{ fontSize: 13, fontFamily: 'Inter-SemiBold', color: '#FFF' }}>Create your first lead</AppText>
+                  <Plus size={16} color={theme.colors.onPrimary} strokeWidth={2.25} />
+                  <AppText style={st.emptyBtnText} color={theme.colors.onPrimary}>New lead</AppText>
                 </TouchableOpacity>
               </View>
             )}
@@ -512,77 +565,50 @@ export function DashboardScreen() {
 }
 
 const st = StyleSheet.create({
-  screenHeader: {
-    flexDirection: 'row', alignItems: 'flex-end',
-    paddingHorizontal: 16, paddingBottom: 10,
-  },
-  brandLabel: { fontSize: 10, fontFamily: 'Inter-SemiBold', letterSpacing: 1.2, marginBottom: 1 },
-  headerName: { fontSize: 18, fontFamily: 'Inter-SemiBold', lineHeight: 22 },
-  scroll: { paddingBottom: 24 },
-  menuWrap: { marginRight: 6, marginBottom: 2 },
-  subNav: { paddingHorizontal: 16, paddingBottom: 10 },
+  screenHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
+  headerText: { flex: 1, minWidth: 0 },
+  headerDate: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter-Medium' },
+  headerName: { fontSize: 18, lineHeight: 24, fontFamily: 'Inter-SemiBold' },
+  headerBtn: { width: 40, height: 40, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  scroll: { paddingBottom: 32 },
 
-  greetCard: {
-    marginHorizontal: 16, marginTop: 12, borderRadius: 14,
-    paddingHorizontal: 16, paddingVertical: 14,
-    flexDirection: 'row', alignItems: 'center',
-  },
-  greetDate: { fontSize: 10, fontFamily: 'Inter-SemiBold', color: 'rgba(255,255,255,0.5)', letterSpacing: 0.8 },
-  greetSub: { fontSize: 13, fontFamily: 'Inter-Regular', color: 'rgba(255,255,255,0.7)', marginTop: 2 },
-  fabMini: {
-    width: 36, height: 36, borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    alignItems: 'center', justifyContent: 'center', marginLeft: 12,
-  },
+  filterWrap: { paddingHorizontal: 16, marginTop: 16 },
 
-  filterWrap: { paddingHorizontal: 12, marginTop: 14 },
+  kpiCard: { marginHorizontal: 16, marginTop: 12, borderRadius: 8, paddingTop: 14 },
+  kpiValueRow: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingHorizontal: 16, marginTop: 2 },
+  kpiLabel: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter-Medium', paddingHorizontal: 16 },
+  kpiBig: { fontSize: 26, lineHeight: 32, fontFamily: 'Inter-Bold', fontVariant: ['tabular-nums'] },
+  kpiExact: { flexShrink: 1, fontSize: 12, lineHeight: 16, fontFamily: 'Inter-Regular', fontVariant: ['tabular-nums'] },
+  kpiStrip: { flexDirection: 'row', marginTop: 14, borderTopWidth: StyleSheet.hairlineWidth },
+  kpiCell: { flex: 1, paddingVertical: 12 },
+  kpiValue: { fontSize: 18, lineHeight: 24, fontFamily: 'Inter-SemiBold', paddingHorizontal: 16, marginTop: 2, fontVariant: ['tabular-nums'] },
 
-  statsRow: {
-    flexDirection: 'row', paddingHorizontal: 12,
-    gap: 8, marginTop: 12,
-  },
-  miniStat: {
-    flex: 1, borderRadius: 12, borderWidth: 1,
-    paddingVertical: 10, alignItems: 'center', gap: 2,
-  },
-  miniStatValue: { fontSize: 20, fontFamily: 'Inter-Bold', lineHeight: 24, marginTop: 4 },
-  miniStatLabel: { fontSize: 10, fontFamily: 'Inter-Medium' },
-  miniStatValueDark: { fontSize: 14, fontFamily: 'Inter-Bold', color: '#FFF', lineHeight: 18, marginTop: 4 },
-  miniStatLabelDark: { fontSize: 10, fontFamily: 'Inter-Medium', color: 'rgba(255,255,255,0.6)' },
+  section: { marginTop: 24, paddingHorizontal: 16 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, paddingHorizontal: 2 },
+  sectionLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  sectionDot: { width: 8, height: 8, borderRadius: 4 },
+  sectionTitle: { fontSize: 15, lineHeight: 20, fontFamily: 'Inter-SemiBold' },
+  sectionCount: { fontSize: 13, lineHeight: 20, fontFamily: 'Inter-Medium', fontVariant: ['tabular-nums'] },
+  viewAll: { fontSize: 13, lineHeight: 20, fontFamily: 'Inter-SemiBold' },
 
-  section: { marginTop: 16, paddingHorizontal: 12 },
-  sectionHeader: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 4, marginBottom: 8,
-  },
-  sectionLeft: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sectionDot: { width: 7, height: 7, borderRadius: 4 },
-  sectionTitle: { fontSize: 14, fontFamily: 'Inter-SemiBold' },
-  badge: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: 8, marginLeft: 2 },
-  badgeText: { fontSize: 10, fontFamily: 'Inter-Bold' },
-  viewAll: { fontSize: 12, fontFamily: 'Inter-Medium' },
+  group: { borderRadius: 8, overflow: 'hidden' },
+  divider: { height: StyleSheet.hairlineWidth, marginLeft: 60 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 60, paddingVertical: 10 },
+  rowIcon: { width: 32, height: 32, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  rowText: { flex: 1, minWidth: 0 },
+  rowTitle: { fontSize: 15, lineHeight: 20, fontFamily: 'Inter-Medium' },
+  rowMeta: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter-Regular', marginTop: 1 },
+  rowRight: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter-Medium', fontVariant: ['tabular-nums'] },
+  avatar: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: 12, lineHeight: 16, fontFamily: 'Inter-SemiBold' },
 
-  leadRow: {
-    flexDirection: 'row', alignItems: 'center',
-    borderRadius: 10, borderWidth: 1,
-    paddingHorizontal: 10, paddingVertical: 10,
-    gap: 10, marginBottom: 6,
-  },
-  leadIcon: {
-    width: 32, height: 32, borderRadius: 8,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  leadName: { fontSize: 13, fontFamily: 'Inter-SemiBold', lineHeight: 17 },
-  leadMeta: { fontSize: 11, fontFamily: 'Inter-Regular', marginTop: 1 },
-  leadAge: { fontSize: 10, fontFamily: 'Inter-Medium', marginRight: 2 },
+  mt6: { marginTop: 6 },
+  mb8: { marginBottom: 8 },
 
-  emptyCard: {
-    margin: 16, borderRadius: 14, borderWidth: 1,
-    padding: 20, alignItems: 'center', gap: 8,
-  },
-  emptyText: { fontSize: 13, fontFamily: 'Inter-Regular' },
-  emptyBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10, marginTop: 4,
-  },
+  emptyCard: { margin: 16, marginTop: 24, borderRadius: 8, paddingVertical: 24, paddingHorizontal: 16, alignItems: 'center' },
+  emptyIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  emptyTitle: { fontSize: 15, lineHeight: 20, fontFamily: 'Inter-SemiBold' },
+  emptyText: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter-Regular', marginTop: 4, textAlign: 'center' },
+  emptyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 36, paddingHorizontal: 14, borderRadius: 6, marginTop: 16 },
+  emptyBtnText: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter-SemiBold' },
 });

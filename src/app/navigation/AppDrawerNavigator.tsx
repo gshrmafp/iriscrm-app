@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
-import { View, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, ScrollView, Image } from 'react-native';
 import { createDrawerNavigator, DrawerContentComponentProps } from '@react-navigation/drawer';
 import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
-import { LayoutDashboard, Settings, LogOut, IdCard, Fingerprint, Palmtree, House } from 'lucide-react-native';
+import { LayoutDashboard, Settings, LogOut, IdCard, Fingerprint, Palmtree, House, Users, CalendarCheck } from 'lucide-react-native';
+import type { SalesTabParamList } from '@/features/sales/navigation/types';
 import { useQuery } from '@tanstack/react-query';
-import { useTheme } from '@/design-system';
+import { useTheme, useBrandingInfo } from '@/design-system';
+import { brandingLogoUri } from '@/services/api/branding.api';
 import { AppText } from '@/components/common/AppText';
 import { AppDrawerParamList, MainTabParamList } from './types';
 import { hrmsApi } from '@/services/api/hrms.api';
@@ -14,13 +16,14 @@ import { useAppSelector, useAppDispatch } from '@/app/store/hooks';
 import { logout } from '@/app/store/slices/authSlice';
 import { clearTokens } from '@/services/storage/secureStorage';
 import { usePostLoginPermissions } from '@/hooks/usePostLoginPermissions';
-import { DARK_NAVY } from '@/constants/brandColors';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const Drawer = createDrawerNavigator<AppDrawerParamList>();
 
 type DrawerNavItem = {
   name: keyof AppDrawerParamList | 'logout';
+  /** Sales items open a specific Sales screen (Dashboard / Leads / Activities). */
+  sales?: keyof SalesTabParamList;
   label: string;
   subtitle?: string;
   Icon: React.ComponentType<any>;
@@ -42,13 +45,6 @@ const DRAWER_SECTIONS: DrawerSection[] = [
         requires: 'hr.employee.view',
       },
       {
-        name: 'SalesStack',
-        label: 'Sales',
-        subtitle: 'Leads, pipeline & customers',
-        Icon: LayoutDashboard,
-        requires: 'sales.lead.view',
-      },
-      {
         name: 'AttendanceStack',
         label: 'Attendance',
         subtitle: 'Punch in & out with selfie',
@@ -68,6 +64,35 @@ const DRAWER_SECTIONS: DrawerSection[] = [
         subtitle: 'Your employee profile',
         Icon: IdCard,
         requires: 'hr.employee.view',
+      },
+    ],
+  },
+  {
+    title: 'Sales',
+    items: [
+      {
+        name: 'SalesStack',
+        sales: 'Home',
+        label: 'Dashboard',
+        subtitle: 'Pipeline, stages & follow-ups',
+        Icon: LayoutDashboard,
+        requires: 'sales.lead.view',
+      },
+      {
+        name: 'SalesStack',
+        sales: 'Leads',
+        label: 'Leads',
+        subtitle: 'Search and manage your leads',
+        Icon: Users,
+        requires: 'sales.lead.view',
+      },
+      {
+        name: 'SalesStack',
+        sales: 'Activities',
+        label: 'Activities',
+        subtitle: 'Your follow-up queue',
+        Icon: CalendarCheck,
+        requires: 'sales.lead.view',
       },
     ],
   },
@@ -116,8 +141,20 @@ function useMyPermissions() {
   return data;
 }
 
+// Which Sales screen is showing: Main → SalesStack → SalesTabs → Home | Leads | Activities.
+// Before the Sales stack has its own state, it opens on the Dashboard ("Home").
+type NavStateLike = { index?: number; routes: { name: string; state?: NavStateLike }[] };
+function focusedSalesTab(drawerRoute: { state?: unknown } | undefined): string {
+  const main = drawerRoute?.state as NavStateLike | undefined;
+  const sales = main?.routes[main.index ?? 0]?.state;
+  const tabs = sales?.routes[sales.index ?? 0];
+  if (!tabs || tabs.name !== 'SalesTabs') return 'Home';
+  return tabs.state?.routes[tabs.state.index ?? 0]?.name ?? 'Home';
+}
+
 function CustomDrawerContent(props: DrawerContentComponentProps) {
   const theme = useTheme();
+  const logoUri = brandingLogoUri(useBrandingInfo());
   const insets = useSafeAreaInsets();
   const dispatch = useAppDispatch();
   const user = useAppSelector(s => s.auth.user);
@@ -161,23 +198,34 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
     // section shares "Main", so close it ourselves or it stays open on top.
     props.navigation.closeDrawer();
     if (item.name === 'ProfileScreen') props.navigation.navigate('ProfileScreen');
-    else props.navigation.navigate('Main', { screen: item.name as keyof MainTabParamList });
+    else if (item.sales) {
+      props.navigation.navigate('Main', {
+        screen: 'SalesStack',
+        params: { screen: 'SalesTabs', params: { screen: item.sales } },
+      } as never);
+    } else props.navigation.navigate('Main', { screen: item.name as keyof MainTabParamList });
   };
 
   // Highlight the footer tab that's showing (or Profile).
   const drawerRoute = props.state.routes[props.state.index];
   const currentRouteName = drawerRoute?.name === 'Main' ? getFocusedRouteNameFromRoute(drawerRoute) ?? 'HomeStack' : drawerRoute?.name;
+  const currentSalesTab = currentRouteName === 'SalesStack' ? focusedSalesTab(drawerRoute) : null;
 
   return (
     <View style={[styles.drawer, { backgroundColor: theme.colors.surface }]}>
       {/* Identity header */}
-      <View style={[styles.drawerHeader, { backgroundColor: DARK_NAVY, paddingTop: insets.top + 16 }]}>
-        <View style={styles.avatarWrap}>
-          <AppText style={styles.avatarText}>{initials}</AppText>
-        </View>
-        <View style={{ flex: 1 }}>
-          <AppText style={styles.drawerName}>{displayName}</AppText>
-          <AppText style={styles.drawerRole}>{roleLabel} · IRIS workspace</AppText>
+      <View style={[styles.drawerHeader, { backgroundColor: theme.colors.navy, paddingTop: insets.top + 16 }]}>
+        {logoUri ? (
+          <Image source={{ uri: logoUri }} style={styles.brandLogo} resizeMode="contain" accessibilityLabel="Company logo" />
+        ) : null}
+        <View style={styles.identityRow}>
+          <View style={styles.avatarWrap}>
+            <AppText style={styles.avatarText}>{initials}</AppText>
+          </View>
+          <View style={{ flex: 1 }}>
+            <AppText style={styles.drawerName}>{displayName}</AppText>
+            <AppText style={styles.drawerRole}>{roleLabel} · IRIS workspace</AppText>
+          </View>
         </View>
       </View>
 
@@ -190,7 +238,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
               </AppText>
             ) : null}
             {section.items.map(item => {
-              const focused = !item.danger && currentRouteName === item.name;
+              const focused = !item.danger && currentRouteName === item.name && (!item.sales || item.sales === currentSalesTab);
               const iconColor = item.danger
                 ? theme.colors.error
                 : focused
@@ -198,7 +246,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
                 : theme.colors.textSecondary;
               return (
                 <TouchableOpacity
-                  key={item.name}
+                  key={`${item.name}-${item.sales ?? ''}`}
                   onPress={() => handleItemPress(item)}
                   activeOpacity={0.75}
                   style={[
@@ -279,12 +327,12 @@ const styles = StyleSheet.create({
   drawer: { flex: 1 },
 
   drawerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
     paddingHorizontal: 20,
     paddingBottom: 20,
-    gap: 14,
+    gap: 16,
   },
+  brandLogo: { height: 28, width: 140, alignSelf: 'flex-start' },
+  identityRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatarWrap: {
     width: 52,
     height: 52,

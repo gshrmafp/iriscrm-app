@@ -22,7 +22,7 @@ export function Badge({ label, variant = 'default' }: BadgeProps) {
   }[variant];
 
   return (
-    <View style={[styles.badge, { backgroundColor: colors.bg, borderRadius: theme.radii.full }]}>
+    <View style={[styles.badge, { backgroundColor: colors.bg, borderRadius: theme.radii.sm }]}>
       <AppText variant="labelSm" color={colors.text}>{label}</AppText>
     </View>
   );

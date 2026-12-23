@@ -16,7 +16,7 @@ export function AppCard({ children, style, padding }: AppCardProps) {
         styles.card,
         {
           backgroundColor: theme.colors.surface,
-          borderRadius: theme.radii.md,
+          borderRadius: theme.radii.lg,
           borderColor: theme.colors.border,
           padding: padding ?? theme.spacing[4],
           ...theme.shadows.sm,

@@ -49,7 +49,7 @@ export function AppInput({
           styles.inputRow,
           {
             borderColor,
-            borderRadius: theme.radii.sm,
+            borderRadius: theme.radii.md,
             backgroundColor: theme.colors.surface,
           },
           props.multiline && { alignItems: 'flex-start' },

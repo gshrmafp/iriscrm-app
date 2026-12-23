@@ -52,7 +52,7 @@ function DateField({ label, value, onChange }: { label: string; value: Date; onC
     <>
       <TouchableOpacity
         onPress={() => setShow(true)}
-        style={[st.dateField, { borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceAlt }]}
+        style={[st.dateField, { borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface }]}
         activeOpacity={0.7}
       >
         <Calendar size={13} color={theme.colors.primary} strokeWidth={2} />
@@ -63,7 +63,7 @@ function DateField({ label, value, onChange }: { label: string; value: Date; onC
       {show && (
         Platform.OS === 'ios' ? (
           <Modal transparent animationType="slide">
-            <View style={st.pickerOverlay}>
+            <View style={[st.pickerOverlay, { backgroundColor: theme.colors.overlay }]}>
               <View style={[st.pickerSheet, { backgroundColor: theme.colors.surface }]}>
                 <View style={st.pickerHeader}>
                   <TouchableOpacity onPress={() => setShow(false)}>
@@ -139,27 +139,27 @@ export function DateRangeFilter({
 
   return (
     <View style={{ gap: 8 }}>
-      <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.row}>
+      <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.row} style={st.rowScroll}>
         {PRESETS.map(preset => {
           const active = activePreset === preset.value;
           return (
             <TouchableOpacity
               key={preset.value}
               onPress={() => selectPreset(preset.value)}
-              style={[st.chip, { backgroundColor: active ? theme.colors.primary : theme.colors.surface, borderColor: active ? theme.colors.primary : theme.colors.border }]}
+              style={[st.chip, { backgroundColor: active ? theme.colors.primary : theme.colors.surface }]}
               activeOpacity={0.75}
             >
-              <AppText style={st.chipText} color={active ? '#FFFFFF' : theme.colors.textSecondary}>{preset.label}</AppText>
+              <AppText style={active ? st.chipTextActive : st.chipText} color={active ? theme.colors.onPrimary : theme.colors.textSecondary}>{preset.label}</AppText>
             </TouchableOpacity>
           );
         })}
         <TouchableOpacity
           onPress={toggleCustom}
-          style={[st.chip, { backgroundColor: showCustom ? theme.colors.primary : theme.colors.surface, borderColor: showCustom ? theme.colors.primary : theme.colors.border }]}
+          style={[st.chip, { backgroundColor: showCustom ? theme.colors.primary : theme.colors.surface }]}
           activeOpacity={0.75}
         >
-          <Calendar size={12} color={showCustom ? '#FFFFFF' : theme.colors.textSecondary} strokeWidth={2} />
-          <AppText style={st.chipText} color={showCustom ? '#FFFFFF' : theme.colors.textSecondary}>Custom</AppText>
+          <Calendar size={13} color={showCustom ? theme.colors.onPrimary : theme.colors.textSecondary} strokeWidth={2} />
+          <AppText style={showCustom ? st.chipTextActive : st.chipText} color={showCustom ? theme.colors.onPrimary : theme.colors.textSecondary}>Custom</AppText>
         </TouchableOpacity>
         {hasFilter ? (
           <TouchableOpacity onPress={clearAll} style={st.clearBtn} activeOpacity={0.75}>
@@ -169,12 +169,12 @@ export function DateRangeFilter({
       </ScrollView>
 
       {showCustom ? (
-        <View style={[st.customRow, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+        <View style={[st.customRow, { backgroundColor: theme.colors.surface }]}>
           <DateField label="From date" value={customFrom} onChange={setCustomFrom} />
           <AppText style={st.toText} color={theme.colors.textMuted}>to</AppText>
           <DateField label="To date" value={customTo} onChange={setCustomTo} />
           <TouchableOpacity onPress={applyCustom} style={[st.applyBtn, { backgroundColor: theme.colors.primary }]} activeOpacity={0.8}>
-            <AppText style={st.applyText}>Apply</AppText>
+            <AppText style={st.applyText} color={theme.colors.onPrimary}>Apply</AppText>
           </TouchableOpacity>
         </View>
       ) : null}
@@ -183,18 +183,20 @@ export function DateRangeFilter({
 }
 
 const st = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 6, paddingHorizontal: 2 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1 },
-  chipText: { fontSize: 12, fontFamily: 'Inter-Medium' },
+  row: { flexDirection: 'row', gap: 6, paddingHorizontal: 16 },
+  rowScroll: { marginHorizontal: -16 },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, height: 32, borderRadius: 6 },
+  chipText: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter-Medium' },
+  chipTextActive: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter-SemiBold' },
   clearBtn: { justifyContent: 'center', paddingHorizontal: 8 },
-  customRow: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, borderWidth: 1, padding: 8 },
+  customRow: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 8, padding: 8 },
   toText: { fontSize: 11, fontFamily: 'Inter-Regular' },
-  dateField: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, height: 34, paddingHorizontal: 8, borderRadius: 8, flex: 1 },
+  dateField: { flexDirection: 'row', alignItems: 'center', gap: 5, borderWidth: 1, height: 36, paddingHorizontal: 8, borderRadius: 6, flex: 1 },
   dateFieldText: { fontSize: 11, fontFamily: 'Inter-Regular' },
-  applyBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8 },
-  applyText: { fontSize: 12, fontFamily: 'Inter-SemiBold', color: '#FFFFFF' },
-  pickerOverlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
-  pickerSheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 24 },
+  applyBtn: { height: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 6 },
+  applyText: { fontSize: 13, fontFamily: 'Inter-SemiBold' },
+  pickerOverlay: { flex: 1, justifyContent: 'flex-end' },
+  pickerSheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: 24 },
   pickerHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14 },
   pickerCancel: { fontSize: 15, fontFamily: 'Inter-Medium' },
   pickerTitle: { fontSize: 14, fontFamily: 'Inter-SemiBold' },

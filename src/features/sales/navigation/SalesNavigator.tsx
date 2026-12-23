@@ -21,8 +21,8 @@ import { SelfieCameraScreen } from '@/features/attendance/screens/SelfieCameraSc
 const Tab = createBottomTabNavigator<SalesTabParamList>();
 const Stack = createNativeStackNavigator<SalesStackParamList>();
 
-// Dashboard / Leads / Activities. No bar of its own: each screen shows the
-// SalesSubNav strip under its header, and the app-wide footer is below.
+// Dashboard / Leads / Activities. No bar of its own: they're opened from the
+// drawer's Sales section, and the app-wide footer is below.
 function SalesTabNavigator() {
   return (
     <Tab.Navigator tabBar={() => null} screenOptions={{ headerShown: false }}>

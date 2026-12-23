@@ -24,7 +24,6 @@ import { Loader } from '@/components/feedback/Loader';
 import { SalesStackParamList } from '@/features/sales/navigation/types';
 import { leadsApi, type FollowUp, type LeadMeeting } from '@/services/api/leads.api';
 import { canWinOpportunity, type OpportunityStage } from '@/services/api/opportunities.api';
-import { DARK_NAVY } from '@/constants/brandColors';
 import { useSilentLocationCapture } from '@/hooks/useSilentLocationCapture';
 import { FollowUpModal, MeetingModal } from '@/features/sales/leads/components/FollowUpMeetingModals';
 import { LoggedFollowUpCard, LoggedMeetingCard } from '@/features/sales/leads/components/LoggedActivityCards';
@@ -382,7 +381,7 @@ export function LeadDetailScreen() {
         {/* Opportunity / qualify card */}
         {opportunity ? (
           <TouchableOpacity onPress={() => navigation.navigate('OpportunityDetail', { id: opportunity.id })}
-            style={[st.dealCard, { backgroundColor: DARK_NAVY }]} activeOpacity={0.85}>
+            style={[st.dealCard, { backgroundColor: theme.colors.navy }]} activeOpacity={0.85}>
             <View>
               <AppText style={st.dealCardLabel}>OPPORTUNITY VALUE</AppText>
               <AppText style={st.dealCardValue}>{formatCurrency(opportunity.value)}</AppText>
@@ -412,7 +411,7 @@ export function LeadDetailScreen() {
             </View>
           </View>
         ) : (
-          <View style={[st.dealCard, { backgroundColor: DARK_NAVY }]}>
+          <View style={[st.dealCard, { backgroundColor: theme.colors.navy }]}>
             <View>
               <AppText style={st.dealCardLabel}>STATUS</AppText>
               <AppText style={st.dealCardValue}>{badge.label}</AppText>

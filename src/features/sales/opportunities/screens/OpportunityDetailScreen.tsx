@@ -16,7 +16,6 @@ import {
   canWinOpportunity,
   isOpportunityClosed,
 } from '@/services/api/opportunities.api';
-import { DARK_NAVY } from '@/constants/brandColors';
 import { WinPurchaseOrderForm } from '@/features/sales/opportunities/components/WinPurchaseOrderForm';
 
 type RouteProps = RouteProp<SalesStackParamList, 'OpportunityDetail'>;
@@ -132,7 +131,7 @@ export function OpportunityDetailScreen() {
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
-        <View style={[styles.dealCard, { backgroundColor: DARK_NAVY }]}>
+        <View style={[styles.dealCard, { backgroundColor: theme.colors.navy }]}>
           <AppText style={styles.dealCardLabel}>DEAL VALUE</AppText>
           <AppText style={styles.dealCardValue}>{formatCurrency(data.value)}</AppText>
           <AppText style={styles.dealCardSub}>{data.probability}% probability</AppText>

@@ -9,7 +9,6 @@ import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
 import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuButton';
-import { SalesSubNav } from '@/features/sales/navigation/SalesSubNav';
 import { NotificationBell } from '@/components/common/NotificationBell';
 import { SkeletonActivityItem, EmptyState } from '@/components/feedback';
 import { leadsApi, FollowUp, FollowUpPriority } from '@/services/api/leads.api';
@@ -156,7 +155,6 @@ export function ActivitiesScreen() {
                 </View>
                 <NotificationBell onPress={() => navigation.navigate('Notifications')} />
               </View>
-              <SalesSubNav />
               <View style={styles.filterRow}>
                 {FILTER_TABS.map(f => {
                   const active = activeFilter === f.value;
