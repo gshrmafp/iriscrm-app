@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { STACK_SCREEN_OPTIONS } from '@/app/navigation/stackOptions';
 import { AttendanceStackParamList } from './types';
 import { AttendanceHomeScreen } from '@/features/attendance/screens/AttendanceHomeScreen';
 import { SelfieCameraScreen } from '@/features/attendance/screens/SelfieCameraScreen';
@@ -14,7 +15,7 @@ const Stack = createNativeStackNavigator<AttendanceStackParamList>();
 
 export function AttendanceNavigator() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={STACK_SCREEN_OPTIONS}>
       <Stack.Screen name="AttendanceHome" component={AttendanceHomeScreen} />
       <Stack.Screen name="SelfieCamera" component={SelfieCameraScreen} options={{ animation: 'slide_from_bottom' }} />
       <Stack.Screen name="SelfieViewer" component={SelfieViewerScreen} options={{ animation: 'fade' }} />

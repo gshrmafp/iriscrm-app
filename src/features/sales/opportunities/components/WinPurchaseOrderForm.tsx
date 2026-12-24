@@ -8,6 +8,11 @@ import { AppText } from '@/components/common/AppText';
 import { AppButton } from '@/components/common/AppButton';
 import { opportunitiesApi } from '@/services/api/opportunities.api';
 import { useSilentLocationCapture } from '@/hooks/useSilentLocationCapture';
+import { toast } from '@/components/feedback/Toast';
+import { LIMITS, MESSAGES, amountProblem, sanitizeInput } from '@/utils/validation/patterns';
+import { collectServerErrors } from '@/utils/validation/server-errors';
+
+type PoErrors = Partial<Record<'poNumber' | 'poDate' | 'poAmount' | 'poRemarks' | 'site', string>>;
 
 // Shared Purchase Order capture form — used standalone on
 // OpportunityDetailScreen and embedded inline in LeadDetailScreen's
@@ -33,6 +38,8 @@ export function WinPurchaseOrderForm({
   const [poAmount, setPoAmount] = useState('');
   const [poRemarks, setPoRemarks] = useState('');
   const [siteInput, setSiteInput] = useState('');
+  const [errors, setErrors] = useState<PoErrors>({});
+  const clear = (key: keyof PoErrors) => errors[key] && setErrors(prev => ({ ...prev, [key]: undefined }));
   const { location: poLocation, capture: capturePoLocation } = useSilentLocationCapture();
 
   // Silently capture GPS as soon as this form mounts, same pattern as
@@ -46,7 +53,7 @@ export function WinPurchaseOrderForm({
     mutationFn: () => opportunitiesApi.win(opportunityId, {
       poNumber: poNumber.trim(),
       poDate: (poDate ?? new Date()).toISOString(),
-      poAmount: parseFloat(poAmount),
+      poAmount: Number(poAmount),
       poRemarks: poRemarks.trim() || undefined,
       poGpsLatitude: poLocation.gpsLatitude,
       poGpsLongitude: poLocation.gpsLongitude,
@@ -60,16 +67,26 @@ export function WinPurchaseOrderForm({
       queryClient.invalidateQueries({ queryKey: ['opportunity-stats'] });
       onWon?.();
     },
+    onError: err => {
+      const { found, message } = collectServerErrors(err, ['poNumber', 'poDate', 'poAmount', 'poRemarks', 'site'], 'Could not save the PO. Please try again.');
+      setErrors(found);
+      toast.error("Couldn't mark as won", message);
+    },
   });
 
   const submit = () => {
-    if (!poNumber.trim() || !poDate || !poAmount.trim() || isNaN(parseFloat(poAmount)) || parseFloat(poAmount) <= 0) {
-      return;
-    }
+    const found: PoErrors = {};
+    if (!poNumber.trim()) found.poNumber = 'Enter the PO number';
+    if (!poDate) found.poDate = 'Choose the PO date';
+    const amountIssue = poAmount.trim() ? amountProblem(Number(poAmount)) : MESSAGES.amount;
+    if (amountIssue) found.poAmount = amountIssue;
+    setErrors(found);
+    if (Object.keys(found).length) return;
     winMutation.mutate();
   };
-
-  const canSubmit = !!poNumber.trim() && !!poDate && !!poAmount.trim() && !isNaN(parseFloat(poAmount)) && parseFloat(poAmount) > 0;
+  const border = (key: keyof PoErrors) => (errors[key] ? theme.colors.error : theme.colors.border);
+  const errorText = (key: keyof PoErrors) =>
+    errors[key] ? <AppText style={st.error} color={theme.colors.error}>{errors[key]}</AppText> : null;
 
   return (
     <View style={[bordered && st.card, bordered && { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
@@ -82,16 +99,20 @@ export function WinPurchaseOrderForm({
       <AppText style={st.label} color={theme.colors.textSecondary}>PO Number</AppText>
       <TextInput
         value={poNumber}
-        onChangeText={setPoNumber}
+        onChangeText={t => { setPoNumber(t); clear('poNumber'); }}
         placeholder="e.g. PO-2026-0042"
         placeholderTextColor={theme.colors.textMuted}
-        style={[st.input, { backgroundColor: theme.colors.surfaceAlt, color: theme.colors.text, borderColor: theme.colors.border, marginBottom: 12 }]}
+        maxLength={60}
+        autoCapitalize="characters"
+        style={[st.input, { backgroundColor: theme.colors.surfaceAlt, color: theme.colors.text, borderColor: border('poNumber') }]}
       />
+      {errorText('poNumber')}
+      <View style={{ height: 12 }} />
 
       <AppText style={st.label} color={theme.colors.textSecondary}>PO Date</AppText>
       <TouchableOpacity
         onPress={() => setShowPoDatePicker(true)}
-        style={[st.dateField, { borderColor: theme.colors.border, backgroundColor: theme.colors.surfaceAlt }]}
+        style={[st.dateField, { borderColor: border('poDate'), backgroundColor: theme.colors.surfaceAlt }]}
         activeOpacity={0.7}
       >
         <Calendar size={18} color={theme.colors.primary} strokeWidth={2} />
@@ -99,6 +120,7 @@ export function WinPurchaseOrderForm({
           {poDate ? poDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Select date'}
         </AppText>
       </TouchableOpacity>
+      {errorText('poDate')}
       {showPoDatePicker && (
         Platform.OS === 'ios' ? (
           <Modal transparent animationType="slide">
@@ -117,7 +139,7 @@ export function WinPurchaseOrderForm({
                   mode="date"
                   display="spinner"
                   maximumDate={new Date()}
-                  onChange={(_: DateTimePickerEvent, date?: Date) => { if (date) setPoDate(date); }}
+                  onChange={(_: DateTimePickerEvent, date?: Date) => { if (date) { setPoDate(date); clear('poDate'); } }}
                 />
               </View>
             </View>
@@ -128,7 +150,7 @@ export function WinPurchaseOrderForm({
             mode="date"
             display="default"
             maximumDate={new Date()}
-            onChange={(_: DateTimePickerEvent, date?: Date) => { setShowPoDatePicker(false); if (date) setPoDate(date); }}
+            onChange={(_: DateTimePickerEvent, date?: Date) => { setShowPoDatePicker(false); if (date) { setPoDate(date); clear('poDate'); } }}
           />
         )
       )}
@@ -136,12 +158,14 @@ export function WinPurchaseOrderForm({
       <AppText style={{ ...st.label, marginTop: 12 }} color={theme.colors.textSecondary}>PO Amount</AppText>
       <TextInput
         value={poAmount}
-        onChangeText={setPoAmount}
+        onChangeText={t => { setPoAmount(sanitizeInput('amount', t)); clear('poAmount'); }}
         placeholder="e.g. 150000"
         placeholderTextColor={theme.colors.textMuted}
-        keyboardType="numeric"
-        style={[st.input, { backgroundColor: theme.colors.surfaceAlt, color: theme.colors.text, borderColor: theme.colors.border }]}
+        keyboardType="decimal-pad"
+        maxLength={16}
+        style={[st.input, { backgroundColor: theme.colors.surfaceAlt, color: theme.colors.text, borderColor: border('poAmount') }]}
       />
+      {errorText('poAmount')}
 
       <AppText style={{ ...st.label, marginTop: 12 }} color={theme.colors.textSecondary}>Remarks (optional)</AppText>
       <TextInput
@@ -149,6 +173,7 @@ export function WinPurchaseOrderForm({
         onChangeText={setPoRemarks}
         placeholder="Any notes about this PO…"
         placeholderTextColor={theme.colors.textMuted}
+        maxLength={LIMITS.longNote}
         multiline
         style={[st.input, { backgroundColor: theme.colors.surfaceAlt, color: theme.colors.text, borderColor: theme.colors.border, minHeight: 80, textAlignVertical: 'top', paddingTop: 12 }]}
       />
@@ -157,6 +182,7 @@ export function WinPurchaseOrderForm({
       <TextInput
         value={siteInput}
         onChangeText={setSiteInput}
+        maxLength={200}
         placeholder="e.g. Sector 44, Gurugram"
         placeholderTextColor={theme.colors.textMuted}
         style={[st.input, { backgroundColor: theme.colors.surfaceAlt, color: theme.colors.text, borderColor: theme.colors.border }]}
@@ -166,7 +192,7 @@ export function WinPurchaseOrderForm({
         label="Confirm Won"
         onPress={submit}
         loading={winMutation.isPending}
-        disabled={!canSubmit}
+        disabled={winMutation.isPending}
         fullWidth
         style={{ marginTop: 16 }}
       />
@@ -182,6 +208,7 @@ export function WinPurchaseOrderForm({
 const st = StyleSheet.create({
   card: { borderRadius: 14, borderWidth: 1, padding: 14 },
   label: { fontSize: 13, fontFamily: 'Inter-Medium', marginBottom: 6 },
+  error: { fontSize: 12, fontFamily: 'Inter-Regular', marginTop: 4 },
   input: { height: 44, borderRadius: 10, paddingHorizontal: 12, borderWidth: 1, fontSize: 14, fontFamily: 'Inter-Regular' },
   dateField: {
     flexDirection: 'row', alignItems: 'center', gap: 10,

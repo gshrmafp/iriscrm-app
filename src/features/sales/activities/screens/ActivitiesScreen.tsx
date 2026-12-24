@@ -13,7 +13,8 @@ import { NotificationBell } from '@/components/common/NotificationBell';
 import { SkeletonActivityItem, EmptyState } from '@/components/feedback';
 import { leadsApi, FollowUp, FollowUpPriority } from '@/services/api/leads.api';
 import { SalesStackParamList } from '@/features/sales/navigation/types';
-import { isToday, isOverdue, formatFollowUpTime } from '@/utils/date';
+import { formatFollowUpTime } from '@/utils/date';
+import { useMyPermissions } from '@/hooks/useMyPermissions';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
@@ -40,11 +41,39 @@ const FILTER_TABS = [
   { label: 'Completed', value: 'completed' },
 ];
 
-function ActivityItem({ item, onPress, onToggle, toggling }: {
+const EMPTY_COPY: Record<string, { title: string; message: string }> = {
+  all: { title: 'No activities', message: 'Follow-ups you log on leads appear here' },
+  today: { title: 'Nothing due today', message: 'Follow-ups due today show up here' },
+  upcoming: { title: 'Nothing upcoming', message: 'Follow-ups scheduled after today show up here' },
+  completed: { title: 'Nothing completed yet', message: 'Follow-ups you tick off show up here' },
+};
+
+// Server-side filter for each tab. Day boundaries are the phone's local
+// midnight, sent as instants, so "today" is the user's today.
+function feedFilterParams(filter: string): { completed?: boolean; dueFrom?: string; dueTo?: string } {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfTomorrow = new Date(startOfToday);
+  startOfTomorrow.setDate(startOfTomorrow.getDate() + 1);
+  switch (filter) {
+    case 'today':
+      return { completed: false, dueFrom: startOfToday.toISOString(), dueTo: startOfTomorrow.toISOString() };
+    case 'upcoming':
+      return { completed: false, dueFrom: startOfTomorrow.toISOString() };
+    case 'completed':
+      return { completed: true };
+    default:
+      return {};
+  }
+}
+
+function ActivityItem({ item, onPress, onToggle, toggling, canToggle }: {
   item: FollowUp;
   onPress: () => void;
   onToggle: () => void;
   toggling: boolean;
+  // Completing a follow-up needs sales.lead.create; read-only roles just see state.
+  canToggle: boolean;
 }) {
   const theme = useTheme();
   const completed = Boolean(item.completedAt);
@@ -67,7 +96,7 @@ function ActivityItem({ item, onPress, onToggle, toggling }: {
     >
       <TouchableOpacity
         onPress={onToggle}
-        disabled={completed || toggling}
+        disabled={completed || toggling || !canToggle}
         style={[styles.checkbox, { borderColor: completed ? '#10B981' : theme.colors.border, backgroundColor: completed ? '#10B981' : 'transparent' }]}
         activeOpacity={0.75}
       >
@@ -101,12 +130,16 @@ export function ActivitiesScreen() {
   const insets = useSafeAreaInsets();
   const queryClient = useQueryClient();
   const [activeFilter, setActiveFilter] = useState('all');
+  const canComplete = useMyPermissions().has('sales.lead.create');
 
+  // Each tab asks the server for exactly its slice. Filtering downloaded pages
+  // on the phone showed "No activities" (page 1 is all old overdue items) and
+  // then kept paging through the whole feed looking for matches.
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, refetch } =
     useInfiniteQuery({
-      queryKey: ['follow-ups-feed'],
+      queryKey: ['follow-ups-feed', activeFilter],
       queryFn: ({ pageParam }) =>
-        leadsApi.followUpsFeed({ page: pageParam as number, pageSize: PAGE_SIZE }).then(r => r.data),
+        leadsApi.followUpsFeed({ page: pageParam as number, pageSize: PAGE_SIZE, ...feedFilterParams(activeFilter) }).then(r => r.data),
       initialPageParam: 1,
       getNextPageParam: (lastPage) => {
         const fetched = lastPage.page * lastPage.pageSize;
@@ -119,15 +152,8 @@ export function ActivitiesScreen() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['follow-ups-feed'] }),
   });
 
-  const allItems = data?.pages.flatMap(p => p.items) ?? [];
-
-  const filteredItems = allItems.filter(item => {
-    const completed = Boolean(item.completedAt);
-    if (activeFilter === 'completed') return completed;
-    if (activeFilter === 'today') return !completed && isToday(item.nextActionAt ?? item.createdAt);
-    if (activeFilter === 'upcoming') return !completed && !isOverdue(item.nextActionAt) && !isToday(item.nextActionAt ?? item.createdAt);
-    return true;
-  });
+  const items = data?.pages.flatMap(p => p.items) ?? [];
+  const empty = EMPTY_COPY[activeFilter] ?? EMPTY_COPY.all;
 
   const chipActiveStyle = (active: boolean): TextStyle => ({
     fontSize: 13,
@@ -138,7 +164,7 @@ export function ActivitiesScreen() {
   return (
     <Screen edges={['left', 'right']}>
       <FlatList
-        data={filteredItems}
+        data={items}
         keyExtractor={item => item.id}
         showsVerticalScrollIndicator={false}
         onEndReached={() => hasNextPage && fetchNextPage()}
@@ -183,13 +209,14 @@ export function ActivitiesScreen() {
               {[1, 2, 3, 4].map(i => <SkeletonActivityItem key={i} />)}
             </View>
           ) : !isError ? (
-            <EmptyState title="No activities" message="Follow-ups you log on leads appear here" />
+            <EmptyState title={empty.title} message={empty.message} />
           ) : undefined
         }
         renderItem={({ item }) => (
           <ActivityItem
             item={item}
             toggling={completeMutation.isPending && completeMutation.variables === item.id}
+            canToggle={canComplete}
             onToggle={() => completeMutation.mutate(item.id)}
             onPress={() => item.lead && navigation.navigate('LeadDetail', { id: item.lead.id })}
           />

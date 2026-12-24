@@ -6,6 +6,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StyleSheet, AppState, type AppStateStatus } from 'react-native';
 import { store } from '@/app/store';
 import { ThemeProvider } from '@/design-system';
+import { ToastHost } from '@/components/feedback/Toast';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -14,6 +15,19 @@ const queryClient = new QueryClient({
       staleTime: 30 * 1000,
     },
   },
+});
+
+// Everything React Query holds (permissions, leads, attendance, leave…) belongs
+// to whoever was signed in. Drop it the moment that user goes away — every
+// sign-out path (drawer, profile, region-inactive, expired session) ends in the
+// auth user becoming null — so the next person on this device never sees the
+// previous user's menus or data, even for the length of a staleTime.
+let cachedForUserId = store.getState().auth.user?.id ?? null;
+store.subscribe(() => {
+  const userId = store.getState().auth.user?.id ?? null;
+  if (userId === cachedForUserId) return;
+  if (cachedForUserId !== null) queryClient.clear();
+  cachedForUserId = userId;
 });
 
 function useFocusRefetch() {
@@ -39,6 +53,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
             <SafeAreaProvider>
               <ThemeProvider>
                 {children}
+                <ToastHost />
               </ThemeProvider>
             </SafeAreaProvider>
           </FocusRefetchProvider>

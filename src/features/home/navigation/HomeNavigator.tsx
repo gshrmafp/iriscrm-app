@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { STACK_SCREEN_OPTIONS } from '@/app/navigation/stackOptions';
 import { HomeStackParamList } from './types';
 import { HrHomeScreen } from '@/features/home/screens/HrHomeScreen';
 import { MyTeamScreen } from '@/features/home/screens/MyTeamScreen';
@@ -13,9 +14,9 @@ const Stack = createNativeStackNavigator<HomeStackParamList>();
 // search and profiles open on top.
 export function HomeNavigator() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={STACK_SCREEN_OPTIONS}>
       <Stack.Screen name="HrHome" component={HrHomeScreen} />
-      <Stack.Screen name="MyTeam" component={MyTeamScreen} options={{ animation: 'slide_from_right', animationDuration: 200 }} />
+      <Stack.Screen name="MyTeam" component={MyTeamScreen} />
       <Stack.Screen name="PeopleSearch" component={PeopleSearchScreen} options={{ animation: 'fade' }} />
       <Stack.Screen name="Person" component={PersonScreen} />
       <Stack.Screen name="SelfieCamera" component={SelfieCameraScreen} options={{ animation: 'slide_from_bottom' }} />

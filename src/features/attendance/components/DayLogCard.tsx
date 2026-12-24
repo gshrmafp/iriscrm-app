@@ -1,11 +1,12 @@
-import React from 'react';
-import { Image, Linking, StyleSheet, TouchableOpacity, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { ArrowDownLeft, ArrowUpRight, MapPin, ImageOff } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
 import { AppText } from '@/components/common/AppText';
 import { AttendanceDay, AttendancePunch, dayBadge, formatClock, formatDuration, formatDurationLive, shortAddress } from '@/services/api/attendance.api';
 import { useSelfieSource } from '@/features/attendance/hooks/useAuthImage';
 import { badgeColors } from './ClockCard';
+import { PunchLocationSheet } from './PunchLocationSheet';
 
 function SelfieThumb({ punch, onOpen }: { punch: AttendancePunch; onOpen: () => void }) {
   const theme = useTheme();
@@ -15,11 +16,6 @@ function SelfieThumb({ punch, onOpen }: { punch: AttendancePunch; onOpen: () => 
       {source ? <Image source={source} style={styles.thumbImg} /> : <ImageOff size={14} color={theme.colors.textMuted} />}
     </TouchableOpacity>
   );
-}
-
-export function openInMaps(lat?: number | null, lng?: number | null) {
-  if (lat == null || lng == null) return;
-  Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`);
 }
 
 // Keka "Attendance - Today" block: shift + status, clock in/out, effective /
@@ -40,6 +36,7 @@ export function DayLogCard({
   onSelfie: (punch: AttendancePunch) => void;
 }) {
   const theme = useTheme();
+  const [mapPunch, setMapPunch] = useState<AttendancePunch | null>(null);
   const badge = dayBadge(day);
   const bc = badge ? badgeColors(badge.tone, theme) : null;
   const firstIn = day?.firstInAt ?? openSince ?? null;
@@ -103,7 +100,7 @@ export function DayLogCard({
                 </View>
                 {p.source !== 'SYSTEM' ? <SelfieThumb punch={p} onOpen={() => onSelfie(p)} /> : null}
                 {p.latitude != null ? (
-                  <TouchableOpacity onPress={() => openInMaps(p.latitude, p.longitude)} style={styles.pin} accessibilityLabel="Open location in maps">
+                  <TouchableOpacity onPress={() => setMapPunch(p)} style={styles.pin} accessibilityLabel="Show location on map">
                     <MapPin size={22} color={theme.colors.primary} />
                   </TouchableOpacity>
                 ) : null}
@@ -112,6 +109,7 @@ export function DayLogCard({
           </View>
         )}
       </View>
+      <PunchLocationSheet punch={mapPunch} onClose={() => setMapPunch(null)} />
     </View>
   );
 }

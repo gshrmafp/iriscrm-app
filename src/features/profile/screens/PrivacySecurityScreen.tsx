@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, View, TouchableOpacity, StyleSheet, Alert, Linking } from 'react-native';
+import { ScrollView, View, TouchableOpacity, StyleSheet, Linking } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
 import { SalesStackParamList } from '@/features/sales/navigation/types';
+import { toast } from '@/components/feedback/Toast';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
@@ -91,13 +92,13 @@ export function PrivacySecurityScreen() {
             Icon={Fingerprint}
             label="Biometric Login"
             subtitle="Use Face ID or fingerprint to sign in"
-            onPress={() => Alert.alert('Coming Soon', 'Biometric authentication will be available in a future update.')}
+            onPress={() => toast.info('Coming Soon', 'Biometric authentication will be available in a future update.')}
           />
           <MenuItem
             Icon={Smartphone}
             label="Active Sessions"
             subtitle="View devices signed into your account"
-            onPress={() => Alert.alert('Active Sessions', 'You are currently signed in on this device only.')}
+            onPress={() => toast.info('Active Sessions', 'You are currently signed in on this device only.')}
           />
         </View>
 
@@ -108,13 +109,13 @@ export function PrivacySecurityScreen() {
             Icon={FileText}
             label="Privacy Policy"
             subtitle="Read our privacy policy"
-            onPress={() => Alert.alert('Privacy Policy', 'IRIS CRM respects your privacy. Your data is stored securely and used only for CRM operations within your organization.')}
+            onPress={() => toast.info('Privacy Policy', 'IRIS CRM respects your privacy. Your data is stored securely and used only for CRM operations within your organization.')}
           />
           <MenuItem
             Icon={Info}
             label="Terms of Service"
             subtitle="View terms and conditions"
-            onPress={() => Alert.alert('Terms of Service', 'For full terms of service, contact your workspace administrator.')}
+            onPress={() => toast.info('Terms of Service', 'For full terms of service, contact your workspace administrator.')}
           />
         </View>
 

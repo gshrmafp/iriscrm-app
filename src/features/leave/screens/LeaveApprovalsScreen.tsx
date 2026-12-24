@@ -9,6 +9,8 @@ import { apiErrorMessage } from '@/services/api/hrms.api';
 import { CompOffClaim, LEAVE_KEYS, LeaveInboxItem, daysWord, formatDays, leaveApi, prettyDate } from '@/services/api/leave.api';
 import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { TypeDot, statusLine } from '@/features/leave/components/LeaveBits';
+import { toast } from '@/components/feedback/Toast';
+import { ExpandableText } from '@/components/common/ExpandableText';
 
 type Row = { kind: 'leave'; item: LeaveInboxItem } | { kind: 'compoff'; item: CompOffClaim };
 
@@ -27,9 +29,9 @@ export function LeaveApprovalsScreen() {
     onSettled: () => setBusyId(null),
     onSuccess: async (status, { action }) => {
       await queryClient.invalidateQueries({ queryKey: LEAVE_KEYS.root });
-      Alert.alert(action === 'approve' ? (status === 'PENDING_HR' ? 'Approved — sent to HR' : 'Approved') : 'Rejected');
+      toast.success(action === 'approve' ? (status === 'PENDING_HR' ? 'Approved — sent to HR' : 'Approved') : 'Rejected');
     },
-    onError: error => Alert.alert("Couldn't save", apiErrorMessage(error, 'Try again.')),
+    onError: error => toast.error("Couldn't save", apiErrorMessage(error, 'Try again.')),
   });
 
   const rows: Row[] = [
@@ -71,7 +73,7 @@ export function LeaveApprovalsScreen() {
                     {daysWord(row.item.days)}
                     {row.item.balance ? ` · balance ${formatDays(row.item.balance.available + row.item.days)} → ${formatDays(row.item.balance.available)}` : ''}
                   </AppText>
-                  <AppText style={styles.reason} color={theme.colors.textSecondary} numberOfLines={2}>“{row.item.reason}”</AppText>
+                  <ExpandableText text={`“${row.item.reason}”`} style={styles.reason} color={theme.colors.textSecondary} />
                   {row.item.teamOverlap.length ? (
                     <View style={styles.overlap}>
                       <Users size={13} color={theme.colors.warning} />

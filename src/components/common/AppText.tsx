@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text, TextStyle } from 'react-native';
+import { Text, TextProps, TextStyle } from 'react-native';
 import { useTheme } from '@/design-system';
 import { typography } from '@/design-system/tokens';
 
@@ -19,6 +19,7 @@ interface AppTextProps {
   children: React.ReactNode;
   numberOfLines?: number;
   style?: TextStyle;
+  onTextLayout?: TextProps['onTextLayout'];
 }
 
 export function AppText({
@@ -28,6 +29,7 @@ export function AppText({
   children,
   numberOfLines,
   style,
+  onTextLayout,
 }: AppTextProps) {
   const theme = useTheme();
   const variantStyle = theme.typography[variant];
@@ -38,6 +40,7 @@ export function AppText({
   return (
     <Text
       numberOfLines={numberOfLines}
+      onTextLayout={onTextLayout}
       style={[
         variantStyle,
         {

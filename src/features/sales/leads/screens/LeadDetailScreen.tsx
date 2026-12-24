@@ -4,7 +4,6 @@ import {
   View,
   StyleSheet,
   TouchableOpacity,
-  Alert,
   Linking,
 } from 'react-native';
 import { RouteProp, useRoute, useNavigation } from '@react-navigation/native';
@@ -20,6 +19,7 @@ import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
 import { AppButton } from '@/components/common/AppButton';
+import { useMyPermissions } from '@/hooks/useMyPermissions';
 import { Loader } from '@/components/feedback/Loader';
 import { SalesStackParamList } from '@/features/sales/navigation/types';
 import { leadsApi, type FollowUp, type LeadMeeting } from '@/services/api/leads.api';
@@ -28,6 +28,7 @@ import { useSilentLocationCapture } from '@/hooks/useSilentLocationCapture';
 import { FollowUpModal, MeetingModal } from '@/features/sales/leads/components/FollowUpMeetingModals';
 import { LoggedFollowUpCard, LoggedMeetingCard } from '@/features/sales/leads/components/LoggedActivityCards';
 import { WinPurchaseOrderForm } from '@/features/sales/opportunities/components/WinPurchaseOrderForm';
+import { toast } from '@/components/feedback/Toast';
 
 type RouteProps = RouteProp<SalesStackParamList, 'LeadDetail'>;
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
@@ -159,7 +160,7 @@ function JourneyField({ label, value, theme }: { label: string; value?: string |
 // Follow-up / Log Meeting buttons wired to the same modals used elsewhere on
 // this screen, disabled once the lead/opportunity has reached a terminal state.
 function JourneySection({
-  theme, title, completed, expanded, onToggle, onLogFollowUp, onLogMeeting, terminal, hideActions, children,
+  theme, title, completed, expanded, onToggle, onLogFollowUp, onLogMeeting, terminal, hideActions, readOnly, children,
 }: {
   theme: any;
   title: string;
@@ -173,6 +174,8 @@ function JourneySection({
   // they're locked history, not an ongoing stage a follow-up/meeting could
   // still be "at." Logging remains available on every later stage.
   hideActions?: boolean;
+  // No sales.lead.create (e.g. Auditor): the journey is view-only.
+  readOnly?: boolean;
   children?: React.ReactNode;
 }) {
   return (
@@ -194,7 +197,7 @@ function JourneySection({
       {expanded && (
         <View style={st.journeyBody}>
           {children}
-          {!hideActions && (
+          {!hideActions && !readOnly && (
             <View style={st.journeyActionsRow}>
               <TouchableOpacity onPress={onLogFollowUp} disabled={terminal}
                 style={[st.journeyActionBtn, { borderColor: theme.colors.border, opacity: terminal ? 0.4 : 1 }]} activeOpacity={0.75}>
@@ -216,6 +219,9 @@ function JourneySection({
 
 export function LeadDetailScreen() {
   const theme = useTheme();
+  const perms = useMyPermissions();
+  const canEdit = perms.has('sales.lead.create');
+  const canWin = perms.has('sales.opportunity.win');
   const route = useRoute<RouteProps>();
   const navigation = useNavigation<Nav>();
   const queryClient = useQueryClient();
@@ -277,7 +283,7 @@ export function LeadDetailScreen() {
       invalidateAfterLogging();
       setFollowUpModal(false);
     },
-    onError: () => Alert.alert('Error', 'Could not save follow-up.'),
+    onError: () => toast.error('Could not save follow-up.'),
   });
 
   // Silently capture GPS in the background as soon as the Log Meeting modal
@@ -297,7 +303,7 @@ export function LeadDetailScreen() {
       invalidateAfterLogging();
       setMeetingModal(false);
     },
-    onError: () => Alert.alert('Error', 'Could not save meeting.'),
+    onError: () => toast.error('Could not save meeting.'),
   });
 
   if (isLoading) return <Screen edges={['left', 'right', 'bottom']}><Loader /></Screen>;
@@ -397,9 +403,9 @@ export function LeadDetailScreen() {
           <View style={[st.dealCard, { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border }]}>
             <View style={{ flex: 1 }}>
               <AppText style={{ fontSize: 13, fontFamily: 'Inter-SemiBold' }} color={theme.colors.text}>Incomplete — Step {data.currentStep ?? 1}/3</AppText>
-              <AppText style={{ fontSize: 12, fontFamily: 'Inter-Regular', marginTop: 2 }} color={theme.colors.textMuted}>Finish the wizard to qualify this lead</AppText>
+              <AppText style={{ fontSize: 12, fontFamily: 'Inter-Regular', marginTop: 2 }} color={theme.colors.textMuted}>{canEdit ? 'Finish the wizard to qualify this lead' : 'The owner hasn’t finished this lead yet'}</AppText>
             </View>
-            <AppButton label="Continue" size="sm" onPress={() => navigation.navigate('LeadCreate', { resumeLeadId: data.id })} />
+            {canEdit && <AppButton label="Continue" size="sm" onPress={() => navigation.navigate('LeadCreate', { resumeLeadId: data.id })} />}
           </View>
         ) : data.status === 'NEW' ? (
           <View style={[st.dealCard, { backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.border }]}>
@@ -486,7 +492,7 @@ export function LeadDetailScreen() {
 
           <JourneySection theme={theme} title="New Lead" completed={!!data.step1CompletedAt}
             expanded={!collapsedKeys.has('NEW_LEAD')} onToggle={() => toggleJourneySection('NEW_LEAD')}
-            onLogFollowUp={() => setFollowUpModal(true)} onLogMeeting={() => setMeetingModal(true)} terminal={terminal}
+            onLogFollowUp={() => setFollowUpModal(true)} onLogMeeting={() => setMeetingModal(true)} terminal={terminal} readOnly={!canEdit}
             hideActions={currentJourneyKey !== 'NEW_LEAD'}>
             <JourneyField label="Company" value={data.companyName} theme={theme} />
             <JourneyField label="Remarks" value={data.remarks} theme={theme} />
@@ -497,7 +503,7 @@ export function LeadDetailScreen() {
 
           <JourneySection theme={theme} title="Contacted" completed={!!data.step2CompletedAt}
             expanded={!collapsedKeys.has('CONTACTED')} onToggle={() => toggleJourneySection('CONTACTED')}
-            onLogFollowUp={() => setFollowUpModal(true)} onLogMeeting={() => setMeetingModal(true)} terminal={terminal}
+            onLogFollowUp={() => setFollowUpModal(true)} onLogMeeting={() => setMeetingModal(true)} terminal={terminal} readOnly={!canEdit}
             hideActions={currentJourneyKey !== 'CONTACTED'}>
             <JourneyField label="Contact Name" value={data.contactName} theme={theme} />
             <JourneyField label="Phone" value={data.contactPhone} theme={theme} />
@@ -509,7 +515,7 @@ export function LeadDetailScreen() {
 
           <JourneySection theme={theme} title="Qualified" completed={!!data.step3CompletedAt}
             expanded={!collapsedKeys.has('QUALIFIED')} onToggle={() => toggleJourneySection('QUALIFIED')}
-            onLogFollowUp={() => setFollowUpModal(true)} onLogMeeting={() => setMeetingModal(true)} terminal={terminal}
+            onLogFollowUp={() => setFollowUpModal(true)} onLogMeeting={() => setMeetingModal(true)} terminal={terminal} readOnly={!canEdit}
             hideActions={currentJourneyKey !== 'QUALIFIED'}>
             <JourneyField label="Path" value={data.qualificationPath ? QUALIFICATION_LABELS[data.qualificationPath] ?? data.qualificationPath.replace(/_/g, ' ') : undefined} theme={theme} />
             <JourneyField label="Lost Reason" value={data.lostReason} theme={theme} />
@@ -518,7 +524,7 @@ export function LeadDetailScreen() {
           {opportunity && (
             <JourneySection theme={theme} title="Quotation" completed={stageCompleted(opportunity, 'QUOTATION')}
               expanded={!collapsedKeys.has('QUOTATION')} onToggle={() => toggleJourneySection('QUOTATION')}
-              onLogFollowUp={() => setFollowUpModal(true)} onLogMeeting={() => setMeetingModal(true)} terminal={terminal}
+              onLogFollowUp={() => setFollowUpModal(true)} onLogMeeting={() => setMeetingModal(true)} terminal={terminal} readOnly={!canEdit}
               hideActions={currentJourneyKey !== 'QUOTATION'}>
               <JourneyField label="Quotation Ref" value={opportunity.initialQuotationRef} theme={theme} />
               <JourneyField label="Quotation Date" value={opportunity.initialQuotationDate ? formatDate(opportunity.initialQuotationDate) : undefined} theme={theme} />
@@ -531,7 +537,7 @@ export function LeadDetailScreen() {
           {opportunity && (
             <JourneySection theme={theme} title="Purchase Order" completed={stageCompleted(opportunity, 'PURCHASE_ORDER')}
               expanded={!collapsedKeys.has('PURCHASE_ORDER')} onToggle={() => toggleJourneySection('PURCHASE_ORDER')}
-              onLogFollowUp={() => setFollowUpModal(true)} onLogMeeting={() => setMeetingModal(true)} terminal={terminal}
+              onLogFollowUp={() => setFollowUpModal(true)} onLogMeeting={() => setMeetingModal(true)} terminal={terminal} readOnly={!canEdit}
               hideActions={currentJourneyKey !== 'PURCHASE_ORDER'}>
               <JourneyField label="PO Number" value={opportunity.poNumber} theme={theme} />
               <JourneyField label="PO Date" value={opportunity.poDate ? formatDate(opportunity.poDate) : undefined} theme={theme} />
@@ -541,7 +547,7 @@ export function LeadDetailScreen() {
               {meetingsAt('PURCHASE_ORDER').map(m => <View key={m.id} style={st.journeyItemSpacer}><LoggedMeetingCard item={m} theme={theme} /></View>)}
               {/* Win the deal directly from Lead Details — no need to
                   navigate to the separate Opportunity screen. */}
-              {canWinOpportunity(opportunity.stage as OpportunityStage) && (
+              {canWin && canWinOpportunity(opportunity.stage as OpportunityStage) && (
                 showWinForm ? (
                   <View style={st.journeyItemSpacer}>
                     <WinPurchaseOrderForm

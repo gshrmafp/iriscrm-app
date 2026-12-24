@@ -173,7 +173,7 @@ export const leadsApi = {
 
   statusSummary: () => apiClient.get<StatusSummaryItem[]>('/leads/status-summary'),
 
-  followUpsFeed: (params?: { page?: number; pageSize?: number; completed?: boolean }) =>
+  followUpsFeed: (params?: { page?: number; pageSize?: number; completed?: boolean; dueFrom?: string; dueTo?: string }) =>
     apiClient.get<Page<FollowUp>>('/leads/follow-ups', { params }),
 
   addFollowUp: (id: string, body: { note: string; channel: string; nextActionAt?: string; priority?: FollowUpPriority }) =>

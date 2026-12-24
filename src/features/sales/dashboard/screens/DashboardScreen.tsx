@@ -17,6 +17,7 @@ import { AppText } from '@/components/common/AppText';
 import { NotificationBell } from '@/components/common/NotificationBell';
 import { DateRangeFilter, DateRangeValue } from '@/components/common/DateRangeFilter';
 import { useAppSelector } from '@/app/store/hooks';
+import { useMyPermissions } from '@/hooks/useMyPermissions';
 import { dashboardApi } from '@/services/api/dashboard.api';
 import {
   leadsApi,
@@ -181,7 +182,7 @@ function SkeletonScreen() {
 
 /* ── Components ───────────────────────────────────────────────────── */
 
-function ScreenHeader({ name, onBellPress, onCreate }: { name: string; onBellPress: () => void; onCreate: () => void }) {
+function ScreenHeader({ name, onBellPress, onCreate }: { name: string; onBellPress: () => void; onCreate?: () => void }) {
   const theme = useTheme();
   const c = theme.colors;
   const insets = useSafeAreaInsets();
@@ -192,15 +193,17 @@ function ScreenHeader({ name, onBellPress, onCreate }: { name: string; onBellPre
         <AppText style={st.headerDate} color={c.textMuted} numberOfLines={1}>{fmtDate()}</AppText>
         <AppText style={st.headerName} color={c.text} numberOfLines={1}>{greeting(name)}</AppText>
       </View>
-      <TouchableOpacity
-        onPress={onCreate}
-        activeOpacity={0.8}
-        style={[st.headerBtn, { backgroundColor: c.primary }]}
-        accessibilityRole="button"
-        accessibilityLabel="New lead"
-      >
-        <Plus size={20} color={c.onPrimary} strokeWidth={2.25} />
-      </TouchableOpacity>
+      {onCreate && (
+        <TouchableOpacity
+          onPress={onCreate}
+          activeOpacity={0.8}
+          style={[st.headerBtn, { backgroundColor: c.primary }]}
+          accessibilityRole="button"
+          accessibilityLabel="New lead"
+        >
+          <Plus size={20} color={c.onPrimary} strokeWidth={2.25} />
+        </TouchableOpacity>
+      )}
       <NotificationBell onPress={onBellPress} size={40} />
     </View>
   );
@@ -339,6 +342,9 @@ export function DashboardScreen() {
   const theme = useTheme();
   const navigation = useNavigation<Nav>();
   const user = useAppSelector(s => s.auth.user);
+  // Lead writes all need sales.lead.create — read-only roles (Auditor) get no
+  // create button and open drafts in the detail view, not the wizard.
+  const canCreate = useMyPermissions().has('sales.lead.create');
   const [refreshKey, setRefreshKey] = React.useState(0);
   const [dateRange, setDateRange] = React.useState<DateRangeValue>({});
   const isManager = !!user?.role && MANAGER_ROLES.includes(user.role);
@@ -418,7 +424,7 @@ export function DashboardScreen() {
 
   return (
     <Screen edges={['left', 'right']}>
-      <ScreenHeader name={name} onBellPress={() => navigation.navigate('Notifications')} onCreate={() => navigation.navigate('LeadCreate')} />
+      <ScreenHeader name={name} onBellPress={() => navigation.navigate('Notifications')} onCreate={canCreate ? () => navigation.navigate('LeadCreate') : undefined} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={st.scroll}
@@ -480,7 +486,7 @@ export function DashboardScreen() {
                         key={lead.id}
                         lead={lead}
                         tone={meta.tone}
-                        onPress={() => (lead.currentStep ?? 3) < 3
+                        onPress={() => canCreate && (lead.currentStep ?? 3) < 3
                           ? navigation.navigate('LeadCreate', { resumeLeadId: lead.id })
                           : navigation.navigate('LeadDetail', { id: lead.id })}
                       />
@@ -551,10 +557,12 @@ export function DashboardScreen() {
                 </View>
                 <AppText style={st.emptyTitle} color={theme.colors.text}>No leads or follow-ups yet</AppText>
                 <AppText style={st.emptyText} color={theme.colors.textMuted}>Leads you create show up here by stage.</AppText>
-                <TouchableOpacity onPress={() => navigation.navigate('LeadCreate')} style={[st.emptyBtn, { backgroundColor: theme.colors.primary }]} activeOpacity={0.8}>
-                  <Plus size={16} color={theme.colors.onPrimary} strokeWidth={2.25} />
-                  <AppText style={st.emptyBtnText} color={theme.colors.onPrimary}>New lead</AppText>
-                </TouchableOpacity>
+                {canCreate && (
+                  <TouchableOpacity onPress={() => navigation.navigate('LeadCreate')} style={[st.emptyBtn, { backgroundColor: theme.colors.primary }]} activeOpacity={0.8}>
+                    <Plus size={16} color={theme.colors.onPrimary} strokeWidth={2.25} />
+                    <AppText style={st.emptyBtnText} color={theme.colors.onPrimary}>New lead</AppText>
+                  </TouchableOpacity>
+                )}
               </View>
             )}
           </>

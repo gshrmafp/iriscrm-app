@@ -8,6 +8,7 @@ import { ATTENDANCE_KEYS, attendanceApi, formatDuration, formatTime } from '@/se
 import { apiErrorMessage } from '@/services/api/hrms.api';
 import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { dayLabel } from './MyRegularizationsScreen';
+import { toast } from '@/components/feedback/Toast';
 
 export function ApprovalsInboxScreen() {
   const theme = useTheme();
@@ -17,9 +18,9 @@ export function ApprovalsInboxScreen() {
     mutationFn: ({ id, action }: { id: string; action: 'approve' | 'reject' }) => attendanceApi.decide(id, action),
     onSuccess: (_d, v) => {
       queryClient.invalidateQueries({ queryKey: ATTENDANCE_KEYS.root });
-      Alert.alert(v.action === 'approve' ? 'Approved' : 'Rejected', v.action === 'approve' ? 'The day has been recalculated.' : 'The employee has been told.');
+      toast.success(v.action === 'approve' ? 'Approved' : 'Rejected', v.action === 'approve' ? 'The day has been recalculated.' : 'The employee has been told.');
     },
-    onError: err => Alert.alert("Couldn't save", apiErrorMessage(err, 'Please try again.')),
+    onError: err => toast.error("Couldn't save", apiErrorMessage(err, 'Please try again.')),
   });
 
   return (

@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { STACK_SCREEN_OPTIONS } from '@/app/navigation/stackOptions';
 import { ProfileScreen } from '@/features/profile/screens/ProfileScreen';
 import { EditProfileScreen } from '@/features/profile/screens/EditProfileScreen';
 import { NotificationSettingsScreen } from '@/features/profile/screens/NotificationSettingsScreen';
@@ -21,7 +22,7 @@ const Stack = createNativeStackNavigator<ProfileStackParamList>();
 // without Sales don't have), so they get their own stack here.
 export function ProfileNavigator() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 200 }}>
+    <Stack.Navigator screenOptions={STACK_SCREEN_OPTIONS}>
       <Stack.Screen name="ProfileHome" component={ProfileScreen} />
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
       <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />

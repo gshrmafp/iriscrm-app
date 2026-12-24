@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Briefcase } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
@@ -10,6 +10,7 @@ import { formatDuration } from '@/services/api/attendance.api';
 import { CompOffEligibleDay, LEAVE_KEYS, daysWord, leaveApi, prettyDate } from '@/services/api/leave.api';
 import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { StatusPill } from '@/features/leave/components/LeaveBits';
+import { toast } from '@/components/feedback/Toast';
 
 export function CompOffScreen() {
   const theme = useTheme();
@@ -23,9 +24,9 @@ export function CompOffScreen() {
       await queryClient.invalidateQueries({ queryKey: LEAVE_KEYS.root });
       setClaiming(null);
       setReason('');
-      Alert.alert('Claim sent', 'Your manager will review it.');
+      toast.success('Claim sent', 'Your manager will review it.');
     },
-    onError: error => Alert.alert("Couldn't claim", apiErrorMessage(error, 'Try again.')),
+    onError: error => toast.error("Couldn't claim", apiErrorMessage(error, 'Try again.')),
   });
 
   return (
@@ -64,6 +65,7 @@ export function CompOffScreen() {
                       onChangeText={setReason}
                       placeholder="What did you work on?"
                       placeholderTextColor={theme.colors.textMuted}
+                      maxLength={500}
                       style={[styles.input, { borderColor: theme.colors.border, color: theme.colors.text }]}
                     />
                     <TouchableOpacity disabled={reason.trim().length < 3 || claim.isPending} onPress={() => claim.mutate()} style={[styles.send, { backgroundColor: theme.colors.primary, opacity: reason.trim().length < 3 ? 0.5 : 1 }]}>

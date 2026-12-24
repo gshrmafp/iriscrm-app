@@ -20,6 +20,7 @@ import {
 import { SalesStackParamList } from '@/features/sales/navigation/types';
 import { AppDrawerParamList } from '@/app/navigation/types';
 import { openActivity, RecentActivityCard } from '@/features/home/components/RecentActivityCard';
+import { toast } from '@/components/feedback/Toast';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
@@ -259,7 +260,7 @@ export function ProfileScreen() {
             label="Help center"
             subtitle="Get support from the IRIS team"
             onPress={() => {
-              Alert.alert('Help Center', 'For support, contact your workspace administrator or email support@iris.local');
+              toast.info('Help Center', 'For support, contact your workspace administrator or email support@iris.local');
             }}
           />
           <MenuItem

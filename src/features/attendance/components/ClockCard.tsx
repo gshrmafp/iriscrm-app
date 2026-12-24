@@ -46,7 +46,8 @@ export function ClockCard({ onOpen }: { onOpen?: () => void }) {
   const today = useQuery({ queryKey: ATTENDANCE_KEYS.today, queryFn: () => attendanceApi.today().then(r => r.data), refetchInterval: 60000 });
   const location = useLiveLocation();
   const data = today.data;
-  const { start, locating } = usePunchAction(data);
+  // Pass the live reading so Clock In / Out can skip a fresh GPS search.
+  const { start, locating } = usePunchAction(data, location.fix);
   const [punchAnyway, setPunchAnyway] = useState(false);
 
   // Detected place — re-looked-up only after moving ~100 m (coords rounded to 3 dp).

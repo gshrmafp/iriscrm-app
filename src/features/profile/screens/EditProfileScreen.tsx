@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  ScrollView, View, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, TextStyle,
+  ScrollView, View, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, TextStyle,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,10 @@ import { useAppSelector, useAppDispatch } from '@/app/store/hooks';
 import { setSession } from '@/app/store/slices/authSlice';
 import { authApi } from '@/services/api/auth.api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { toast } from '@/components/feedback/Toast';
+import { collectServerErrors } from '@/utils/validation/server-errors';
+import { inputPropsFor, sanitizeInput } from '@/utils/validation/input-props';
+import { MESSAGES, isEmail, isPersonName } from '@/utils/validation/patterns';
 
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: 'Super Admin',
@@ -41,6 +45,7 @@ export function EditProfileScreen() {
 
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
+  const [errors, setErrors] = useState<{ name?: string; email?: string }>({});
 
   const { data: profile } = useQuery({
     queryKey: ['my-profile'],
@@ -66,13 +71,13 @@ export function EditProfileScreen() {
         regionId: updated.regionId,
       }));
       queryClient.invalidateQueries({ queryKey: ['my-profile'] });
-      Alert.alert('Profile Updated', 'Your profile has been updated successfully.', [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
+      toast.success('Profile Updated', 'Your profile has been updated successfully.');
+      navigation.goBack();
     },
     onError: (err: any) => {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'Failed to update profile';
-      Alert.alert('Error', msg);
+      const { found, message } = collectServerErrors(err, ['name', 'email'], 'Failed to update profile');
+      setErrors(found);
+      toast.error(message);
     },
   });
 
@@ -80,6 +85,11 @@ export function EditProfileScreen() {
   const canSave = hasChanges && name.trim().length > 0 && email.trim().length > 0;
 
   const handleSave = () => {
+    const found: typeof errors = {};
+    if (!isPersonName(name)) found.name = name.trim() ? MESSAGES.personName : 'Enter your name';
+    if (!isEmail(email)) found.email = MESSAGES.email;
+    setErrors(found);
+    if (Object.keys(found).length) return;
     const body: { name?: string; email?: string } = {};
     if (name !== user?.name) body.name = name.trim();
     if (email !== user?.email) body.email = email.trim();
@@ -128,31 +138,38 @@ export function EditProfileScreen() {
         {/* Form */}
         <View style={styles.formSection}>
           <AppText style={styles.formLabel} color={theme.colors.textMuted}>Full Name</AppText>
-          <View style={[styles.inputRow, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+          <View style={[styles.inputRow, { backgroundColor: theme.colors.surface, borderColor: errors.name ? theme.colors.error : theme.colors.border }]}>
             <User size={18} color={theme.colors.textMuted} strokeWidth={2} />
             <TextInput
+              {...inputPropsFor('personName')}
               value={name}
-              onChangeText={setName}
+              onChangeText={t => {
+                setName(sanitizeInput('personName', t));
+                if (errors.name) setErrors(p => ({ ...p, name: undefined }));
+              }}
               style={{ ...styles.input, color: theme.colors.text } as TextStyle}
               placeholder="Enter your full name"
               placeholderTextColor={theme.colors.textMuted}
-              autoCapitalize="words"
             />
           </View>
+          {errors.name ? <AppText style={styles.errorHint} color={theme.colors.error}>{errors.name}</AppText> : null}
 
           <AppText style={styles.formLabel} color={theme.colors.textMuted}>Email</AppText>
-          <View style={[styles.inputRow, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+          <View style={[styles.inputRow, { backgroundColor: theme.colors.surface, borderColor: errors.email ? theme.colors.error : theme.colors.border }]}>
             <Mail size={18} color={theme.colors.textMuted} strokeWidth={2} />
             <TextInput
+              {...inputPropsFor('email')}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={t => {
+                setEmail(sanitizeInput('email', t));
+                if (errors.email) setErrors(p => ({ ...p, email: undefined }));
+              }}
               style={{ ...styles.input, color: theme.colors.text } as TextStyle}
               placeholder="Enter your email"
               placeholderTextColor={theme.colors.textMuted}
-              keyboardType="email-address"
-              autoCapitalize="none"
             />
           </View>
+          {errors.email ? <AppText style={styles.errorHint} color={theme.colors.error}>{errors.email}</AppText> : null}
 
           {/* Read-only fields */}
           <AppText style={styles.formLabel} color={theme.colors.textMuted}>Role</AppText>
@@ -201,6 +218,7 @@ const styles = StyleSheet.create({
 
   formSection: { paddingHorizontal: 16, gap: 4 },
   formLabel: { fontSize: 12, fontFamily: 'Inter-Medium', marginTop: 12, marginBottom: 4, marginLeft: 4 },
+  errorHint: { fontSize: 12, fontFamily: 'Inter-Regular', marginTop: 4, marginLeft: 4 },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',

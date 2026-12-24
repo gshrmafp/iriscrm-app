@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import {
   View,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   TextInputProps,
   ViewStyle,
 } from 'react-native';
 import { useTheme } from '@/design-system';
 import { AppText } from '@/components/common/AppText';
+import { inputPropsFor, sanitizeInput } from '@/utils/validation/input-props';
+import type { FieldKind } from '@/utils/validation/patterns';
 
 interface AppInputProps extends TextInputProps {
   label?: string;
@@ -17,6 +18,16 @@ interface AppInputProps extends TextInputProps {
   containerStyle?: ViewStyle;
   rightIcon?: React.ReactNode;
   leftIcon?: React.ReactNode;
+  /**
+   * What the field holds (mobile, email, pincode, pan, amount…). Sets the
+   * keyboard, max length, capitalisation and autofill, and drops impossible
+   * characters while typing. Explicit props still win.
+   */
+  kind?: FieldKind;
+  /** Show "12/400" under the field (needs maxLength or kind). */
+  showCount?: boolean;
+  /** React 19 passes ref as a prop; it is forwarded to the TextInput via the props spread. */
+  ref?: React.Ref<React.ComponentRef<typeof TextInput>>;
 }
 
 export function AppInput({
@@ -26,10 +37,22 @@ export function AppInput({
   containerStyle,
   rightIcon,
   leftIcon,
-  ...props
+  kind,
+  showCount,
+  ...rest
 }: AppInputProps) {
   const theme = useTheme();
   const [focused, setFocused] = useState(false);
+  const props: TextInputProps & { ref?: AppInputProps['ref'] } = kind
+    ? {
+        ...inputPropsFor(kind),
+        ...rest,
+        onChangeText: rest.onChangeText
+          ? (text: string) => rest.onChangeText?.(sanitizeInput(kind, text))
+          : undefined,
+      }
+    : rest;
+  const count = showCount && props.maxLength ? `${(props.value ?? '').length}/${props.maxLength}` : null;
 
   const borderColor = error
     ? theme.colors.error
@@ -76,10 +99,19 @@ export function AppInput({
         />
         {rightIcon && <View style={styles.iconRight}>{rightIcon}</View>}
       </View>
-      {error ? (
-        <AppText variant="caption" color={theme.colors.error} style={styles.hint}>{error}</AppText>
-      ) : hint ? (
-        <AppText variant="caption" color={theme.colors.textMuted} style={styles.hint}>{hint}</AppText>
+      {error || hint || count ? (
+        <View style={styles.footer}>
+          {error ? (
+            <AppText variant="caption" color={theme.colors.error} style={styles.footerText}>{error}</AppText>
+          ) : hint ? (
+            <AppText variant="caption" color={theme.colors.textMuted} style={styles.footerText}>{hint}</AppText>
+          ) : (
+            <View style={styles.footerText} />
+          )}
+          {count ? (
+            <AppText variant="caption" color={theme.colors.textMuted}>{count}</AppText>
+          ) : null}
+        </View>
       ) : null}
     </View>
   );
@@ -99,5 +131,6 @@ const styles = StyleSheet.create({
   inputWithRight: { paddingRight: 6 },
   iconLeft: { paddingLeft: 12 },
   iconRight: { paddingRight: 12 },
-  hint: { marginTop: 4 },
+  footer: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 4, gap: 8 },
+  footerText: { flex: 1 },
 });

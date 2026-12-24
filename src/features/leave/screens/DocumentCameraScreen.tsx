@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Linking, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, Linking, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import ImageResizer from '@bam.tech/react-native-image-resizer';
 import { Camera as CameraIcon, Check, RefreshCcw, X } from 'lucide-react-native';
 import { AppText } from '@/components/common/AppText';
 import { LeaveStackParamList } from '@/features/leave/navigation/types';
+import { toast } from '@/components/feedback/Toast';
 
 // Back camera → photo of a medical certificate or other document → back to the form.
 export function DocumentCameraScreen() {
@@ -32,7 +33,7 @@ export function DocumentCameraScreen() {
       const resized = await ImageResizer.createResizedImage(`file://${file.filePath}`, 1400, 1400, 'JPEG', 75, 0, undefined, false, { mode: 'contain', onlyScaleDown: true });
       setUri(resized.uri);
     } catch {
-      Alert.alert('Camera', "Couldn't take the photo. Try again.");
+      toast.error('Camera', "Couldn't take the photo. Try again.");
     } finally {
       setBusy(false);
     }

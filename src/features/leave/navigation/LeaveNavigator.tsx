@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { STACK_SCREEN_OPTIONS } from '@/app/navigation/stackOptions';
 import { LeaveStackParamList } from './types';
 import { LeaveHomeScreen } from '@/features/leave/screens/LeaveHomeScreen';
 import { ApplyLeaveScreen } from '@/features/leave/screens/ApplyLeaveScreen';
@@ -13,7 +14,7 @@ const Stack = createNativeStackNavigator<LeaveStackParamList>();
 
 export function LeaveNavigator() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={STACK_SCREEN_OPTIONS}>
       <Stack.Screen name="LeaveHome" component={LeaveHomeScreen} />
       <Stack.Screen name="ApplyLeave" component={ApplyLeaveScreen} />
       <Stack.Screen name="DocumentCamera" component={DocumentCameraScreen} options={{ animation: 'slide_from_bottom' }} />

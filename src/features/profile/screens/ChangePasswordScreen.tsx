@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  ScrollView, View, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator, TextStyle,
+  ScrollView, View, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator, TextStyle,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useMutation } from '@tanstack/react-query';
@@ -10,6 +10,8 @@ import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
 import { authApi } from '@/services/api/auth.api';
+import { toast } from '@/components/feedback/Toast';
+import { LIMITS, MESSAGES, passwordProblem } from '@/utils/validation/patterns';
 
 export function ChangePasswordScreen() {
   const theme = useTheme();
@@ -26,18 +28,19 @@ export function ChangePasswordScreen() {
     mutationFn: (body: { currentPassword: string; newPassword: string }) =>
       authApi.changePassword(body).then(r => r.data),
     onSuccess: () => {
-      Alert.alert('Password Changed', 'Your password has been updated successfully.', [
-        { text: 'OK', onPress: () => navigation.goBack() },
-      ]);
+      toast.success('Password Changed', 'Your password has been updated successfully.');
+      navigation.goBack();
     },
     onError: (err: any) => {
-      const msg = err?.response?.data?.message ?? err?.message ?? 'Failed to change password';
-      Alert.alert('Error', msg);
+      const fieldMsg = err?.response?.data?.error?.details?.fieldErrors?.newPassword?.[0];
+      const msg = fieldMsg ?? err?.response?.data?.error?.message ?? err?.response?.data?.message ?? err?.message ?? 'Failed to change password';
+      toast.error(msg);
     },
   });
 
   const passwordsMatch = newPassword === confirmPassword;
-  const newLongEnough = newPassword.length >= 8;
+  const newProblem = newPassword.length > 0 ? passwordProblem(newPassword) : null;
+  const newLongEnough = newPassword.length > 0 && !newProblem;
   const canSubmit = currentPassword.length > 0 && newLongEnough && passwordsMatch && !changeMutation.isPending;
 
   const handleSubmit = () => {
@@ -50,7 +53,7 @@ export function ChangePasswordScreen() {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.7}>
           <ArrowLeft size={22} color={theme.colors.text} strokeWidth={2} />
         </TouchableOpacity>
-        <AppText style={styles.headerTitle} color={theme.colors.text}>Privacy & Security</AppText>
+        <AppText style={styles.headerTitle} color={theme.colors.text}>Change Password</AppText>
         <View style={{ width: 36 }} />
       </View>
 
@@ -89,13 +92,14 @@ export function ChangePasswordScreen() {
           </View>
 
           <AppText style={styles.formLabel} color={theme.colors.textMuted}>New Password</AppText>
-          <View style={[styles.inputRow, { backgroundColor: theme.colors.surface, borderColor: newPassword.length > 0 && !newLongEnough ? '#FCA5A5' : theme.colors.border }]}>
+          <View style={[styles.inputRow, { backgroundColor: theme.colors.surface, borderColor: newProblem ? theme.colors.error : theme.colors.border }]}>
             <Lock size={18} color={theme.colors.textMuted} strokeWidth={2} />
             <TextInput
               value={newPassword}
               onChangeText={setNewPassword}
               style={{ ...styles.input, color: theme.colors.text } as TextStyle}
-              placeholder="At least 8 characters"
+              placeholder="New password"
+              maxLength={LIMITS.password.max}
               placeholderTextColor={theme.colors.textMuted}
               secureTextEntry={!showNew}
               autoCapitalize="none"
@@ -108,12 +112,12 @@ export function ChangePasswordScreen() {
               )}
             </TouchableOpacity>
           </View>
-          {newPassword.length > 0 && !newLongEnough && (
-            <AppText style={styles.errorHint} color="#DC2626">Password must be at least 8 characters</AppText>
-          )}
+          <AppText style={styles.errorHint} color={newProblem ? theme.colors.error : theme.colors.textMuted}>
+            {newProblem ?? MESSAGES.password}
+          </AppText>
 
           <AppText style={styles.formLabel} color={theme.colors.textMuted}>Confirm New Password</AppText>
-          <View style={[styles.inputRow, { backgroundColor: theme.colors.surface, borderColor: confirmPassword.length > 0 && !passwordsMatch ? '#FCA5A5' : theme.colors.border }]}>
+          <View style={[styles.inputRow, { backgroundColor: theme.colors.surface, borderColor: confirmPassword.length > 0 && !passwordsMatch ? theme.colors.error : theme.colors.border }]}>
             <Lock size={18} color={theme.colors.textMuted} strokeWidth={2} />
             <TextInput
               value={confirmPassword}
@@ -126,7 +130,7 @@ export function ChangePasswordScreen() {
             />
           </View>
           {confirmPassword.length > 0 && !passwordsMatch && (
-            <AppText style={styles.errorHint} color="#DC2626">Passwords do not match</AppText>
+            <AppText style={styles.errorHint} color={theme.colors.error}>Passwords do not match</AppText>
           )}
 
           <TouchableOpacity

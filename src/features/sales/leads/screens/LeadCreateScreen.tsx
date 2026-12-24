@@ -36,6 +36,9 @@ import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
 import { AppInput } from '@/components/forms/AppInput';
+import { email, mobile, orgName, personName, reason, text } from '@/utils/validation/fields';
+import { amountProblem, LIMITS, MESSAGES } from '@/utils/validation/patterns';
+import { applyServerErrors, collectServerErrors } from '@/utils/validation/server-errors';
 import { leadsApi } from '@/services/api/leads.api';
 import { apiClient } from '@/services/api/client';
 import type { SalesStackParamList } from '@/features/sales/navigation/types';
@@ -51,30 +54,23 @@ import {
 import { useSilentLocationCapture } from '@/hooks/useSilentLocationCapture';
 import { FollowUpModal, MeetingModal } from '@/features/sales/leads/components/FollowUpMeetingModals';
 import { LoggedFollowUpCard, LoggedMeetingCard } from '@/features/sales/leads/components/LoggedActivityCards';
+import { toast } from '@/components/feedback/Toast';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
 // --- Schemas ---
 
 const step1Schema = z.object({
-  companyName: z.string().min(1, 'Company name is required'),
-  remarks: z.string().min(1, 'Remarks are required').max(400, 'Max 400 characters'),
+  companyName: orgName(),
+  remarks: text(LIMITS.note, 1),
 });
 type Step1Data = z.infer<typeof step1Schema>;
 
 const step2Schema = z.object({
-  contactName: z.string().min(1, 'Customer name is required'),
-  contactPhone: z.string()
-    .min(1, 'Phone number is required')
-    .refine(val => {
-      const digits = val.replace(/\D/g, '');
-      return digits.length === 10;
-    }, { message: 'Enter a valid 10-digit mobile number' }),
-  contactEmail: z.string()
-    .optional()
-    .refine(val => !val || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val), { message: 'Enter a valid email address' })
-    .or(z.literal('')),
-  discussionNote: z.string().min(1, 'Discussion note is required').max(400, 'Max 400 characters'),
+  contactName: personName(),
+  contactPhone: mobile(),
+  contactEmail: email({ optional: true }).optional(),
+  discussionNote: text(LIMITS.note, 1),
 });
 type Step2Data = z.infer<typeof step2Schema>;
 
@@ -184,6 +180,10 @@ export function LeadCreateScreen() {
   const [locationStatus, setLocationStatus] = useState<LocationPermissionStatus>('checking');
   const [coords, setCoords] = useState<LocationCoords | null>(null);
   const [visitLocation, setVisitLocation] = useState<string | null>(null);
+  // Where the site visit was actually recorded. `visitLocation` above is the
+  // phone's *live* address (for a new step 1); once step 1 is saved — or when
+  // resuming a draft — the locked summary must show the saved one instead.
+  const [savedVisitLocation, setSavedVisitLocation] = useState<string | null>(null);
 
   // Step 3 state
   const [qualPath, setQualPath] = useState<'QUALIFIED' | 'NOT_QUALIFIED' | null>(null);
@@ -200,6 +200,8 @@ export function LeadCreateScreen() {
   const [quotationDate, setQuotationDate] = useState<Date | null>(null);
   const [showQuotationPicker, setShowQuotationPicker] = useState(false);
   const [quotationAmount, setQuotationAmount] = useState('');
+  // Step 3 is plain state; its inline messages, keyed by API field name.
+  const [s3Errors, setS3Errors] = useState<Record<string, string>>({});
 
   // Inline Log Follow-up / Log Meeting — available right below a locked
   // Step 1/Step 2 summary, reusing the same modals LeadDetailScreen uses.
@@ -227,7 +229,7 @@ export function LeadCreateScreen() {
       invalidateLeadQueries();
       setFollowUpModal(false);
     },
-    onError: () => Alert.alert('Error', 'Could not save follow-up.'),
+    onError: () => toast.error('Could not save follow-up.'),
   });
 
   const meetingMutation = useMutation({
@@ -236,7 +238,7 @@ export function LeadCreateScreen() {
       invalidateLeadQueries();
       setMeetingModal(false);
     },
-    onError: () => Alert.alert('Error', 'Could not save meeting.'),
+    onError: () => toast.error('Could not save meeting.'),
   });
 
   // Resume: fetch existing lead
@@ -264,6 +266,7 @@ export function LeadCreateScreen() {
       const cs = resumeLead.currentStep ?? 1;
       if (cs >= 1) {
         setStep1Values({ companyName: resumeLead.companyName ?? '', remarks: resumeLead.remarks ?? '' });
+        setSavedVisitLocation(resumeLead.visitLocation ?? null);
       }
       if (cs >= 2) {
         setStep2Values({
@@ -377,8 +380,8 @@ export function LeadCreateScreen() {
     if (!coords || !visitLocation) return;
     try {
       const res = await leadsApi.createStepped({
-        companyName: data.companyName,
-        remarks: data.remarks,
+        companyName: data.companyName.trim(),
+        remarks: data.remarks.trim(),
         gpsLatitude: coords.latitude,
         gpsLongitude: coords.longitude,
         visitLocation,
@@ -387,12 +390,13 @@ export function LeadCreateScreen() {
       setLeadId(lead.id);
       setLeadRefNo(lead.refNo);
       setStep1Values(data);
+      setSavedVisitLocation(lead.visitLocation ?? visitLocation);
       setStep(2);
       await queryClient.invalidateQueries({ queryKey: ['leads'] });
     } catch (e: any) {
-      Alert.alert('Error', e?.response?.data?.error?.message ?? 'Could not save. Please try again.');
+      toast.error(applyServerErrors(e, step1Form.setError, ['companyName', 'remarks'], 'Could not save. Please try again.'));
     }
-  }, [coords, visitLocation, queryClient]);
+  }, [coords, visitLocation, queryClient, step1Form.setError]);
 
   // --- Step 2 Form ---
   const step2Form = useForm<Step2Data>({
@@ -404,55 +408,57 @@ export function LeadCreateScreen() {
     if (!leadId) return;
     try {
       const res = await leadsApi.saveStep2(leadId, {
-        contactName: data.contactName,
+        contactName: data.contactName.trim(),
         contactPhone: data.contactPhone,
-        contactEmail: data.contactEmail || undefined,
-        discussionNote: data.discussionNote,
+        contactEmail: data.contactEmail?.trim() || undefined,
+        discussionNote: data.discussionNote.trim(),
       });
       if (res.data.duplicateWarning?.length) {
-        Alert.alert('Duplicate Warning', `Similar lead(s): ${res.data.duplicateWarning.join(', ')}`);
+        toast.warning('Duplicate Warning', `Similar lead(s): ${res.data.duplicateWarning.join(', ')}`);
       }
       setStep2Values(data);
       setStep(3);
       await queryClient.invalidateQueries({ queryKey: ['leads'] });
     } catch (e: any) {
-      Alert.alert('Error', e?.response?.data?.error?.message ?? 'Could not save. Please try again.');
+      toast.error(
+        applyServerErrors(e, step2Form.setError, ['contactName', 'contactPhone', 'contactEmail', 'discussionNote'], 'Could not save. Please try again.'),
+      );
     }
-  }, [leadId, queryClient]);
+  }, [leadId, queryClient, step2Form.setError]);
 
   // --- Step 3 Submit ---
   const onSaveStep3 = useCallback(async () => {
     if (!leadId) return;
+    const found: Record<string, string> = {};
+    if (qualPath === 'NOT_QUALIFIED') {
+      const check = reason().safeParse(notQualRemark);
+      if (!check.success) found.remark = check.error.issues[0].message;
+    } else if (qualSubPath === 'FUTURE_POTENTIAL') {
+      if (!followUpDate) found.followUpDate = 'Choose a follow-up date';
+      if (followUpRemarks.trim().length > LIMITS.longNote) found.remarks = MESSAGES.maxChars(LIMITS.longNote);
+    } else if (qualSubPath === 'REQUIREMENT_IDENTIFIED' && dealType) {
+      if (!quotationRef.trim()) found.quotationRef = 'Enter the quotation number';
+      if (!quotationDate) found.quotationDate = 'Choose the quotation date';
+      const amountIssue = quotationAmount.trim() ? amountProblem(Number(quotationAmount)) : MESSAGES.amount;
+      if (amountIssue) found.quotationAmount = amountIssue;
+    }
+    setS3Errors(found);
+    if (Object.keys(found).length) return;
     setStep3Submitting(true);
     try {
       let body: Parameters<typeof leadsApi.saveStep3>[1];
 
       if (qualPath === 'NOT_QUALIFIED') {
-        if (!notQualRemark.trim()) {
-          Alert.alert('Required', 'Please add a remark for cancellation.');
-          setStep3Submitting(false);
-          return;
-        }
         body = { path: 'NOT_QUALIFIED', remark: notQualRemark.trim() };
-      } else if (qualSubPath === 'FUTURE_POTENTIAL') {
-        if (!followUpDate) {
-          Alert.alert('Required', 'Please select a follow-up date.');
-          setStep3Submitting(false);
-          return;
-        }
-        body = { path: 'FUTURE_POTENTIAL', followUpDate: followUpDate.toISOString().split('T')[0], remarks: followUpRemarks || undefined };
-      } else if (qualSubPath === 'REQUIREMENT_IDENTIFIED' && dealType) {
-        if (!quotationRef.trim() || !quotationDate || !quotationAmount.trim()) {
-          Alert.alert('Required', 'Please fill all quotation fields.');
-          setStep3Submitting(false);
-          return;
-        }
+      } else if (qualSubPath === 'FUTURE_POTENTIAL' && followUpDate) {
+        body = { path: 'FUTURE_POTENTIAL', followUpDate: followUpDate.toISOString().split('T')[0], remarks: followUpRemarks.trim() || undefined };
+      } else if (qualSubPath === 'REQUIREMENT_IDENTIFIED' && dealType && quotationDate) {
         body = {
           path: 'REQUIREMENT_IDENTIFIED',
           dealType,
           quotationRef: quotationRef.trim(),
           quotationDate: quotationDate.toISOString().split('T')[0],
-          quotationAmount: parseFloat(quotationAmount),
+          quotationAmount: Number(quotationAmount),
         };
       } else {
         setStep3Submitting(false);
@@ -465,16 +471,23 @@ export function LeadCreateScreen() {
       await queryClient.invalidateQueries({ queryKey: ['lead-dashboard-summary'] });
 
       if (res.data.opportunity?.id) {
-        Alert.alert('Lead Qualified', 'Opportunity created successfully.', [
-          { text: 'OK', onPress: () => navigation.replace('LeadDetail', { id: leadId }) },
-        ]);
+        toast.success('Lead Qualified', 'Opportunity created successfully.');
+        navigation.replace('LeadDetail', { id: leadId });
       } else if (body.path === 'NOT_QUALIFIED') {
-        Alert.alert('Lead Cancelled', '', [{ text: 'Done', onPress: () => navigation.goBack() }]);
+        toast.success('Lead Cancelled');
+        navigation.goBack();
       } else {
-        Alert.alert('Follow-up Saved', '', [{ text: 'Done', onPress: () => navigation.goBack() }]);
+        toast.success('Follow-up Saved');
+        navigation.goBack();
       }
     } catch (e: any) {
-      Alert.alert('Error', e?.response?.data?.error?.message ?? 'Could not save. Please try again.');
+      const { found: serverFound, message } = collectServerErrors(
+        e,
+        ['remark', 'followUpDate', 'remarks', 'quotationRef', 'quotationDate', 'quotationAmount'],
+        'Could not save. Please try again.',
+      );
+      setS3Errors(serverFound);
+      toast.error(message);
     } finally {
       setStep3Submitting(false);
     }
@@ -524,9 +537,9 @@ export function LeadCreateScreen() {
                 title="Site Visit"
                 theme={theme}
                 fields={[
-                  { label: 'Company', value: step1Values.companyName },
+                  { label: 'Company', value: step1Values.companyName || '—' },
                   ...(step1Values.remarks ? [{ label: 'Remarks', value: step1Values.remarks }] : []),
-                  ...(visitLocation ? [{ label: 'Location', value: visitLocation }] : []),
+                  ...(savedVisitLocation ? [{ label: 'Location', value: savedVisitLocation }] : []),
                 ]}
               />
               {leadId && (
@@ -585,6 +598,7 @@ export function LeadCreateScreen() {
                 <AppInput
                   label="Company Name"
                   placeholder="e.g. Northstar Labs"
+                  maxLength={LIMITS.orgName.max}
                   value={field.value}
                   onChangeText={field.onChange}
                   onBlur={field.onBlur}
@@ -698,6 +712,7 @@ export function LeadCreateScreen() {
             <View style={s.form}>
               <Controller control={step2Form.control} name="contactName" render={({ field }) => (
                 <AppInput
+                  kind="personName"
                   label="Customer Name"
                   placeholder="e.g. Anika Patel"
                   value={field.value}
@@ -711,28 +726,26 @@ export function LeadCreateScreen() {
 
               <Controller control={step2Form.control} name="contactPhone" render={({ field }) => (
                 <AppInput
+                  kind="mobile"
                   label="Mobile Number"
                   placeholder="e.g. 9876543210"
                   value={field.value}
-                  onChangeText={(text: string) => field.onChange(text.replace(/[^0-9]/g, ''))}
+                  onChangeText={field.onChange}
                   onBlur={field.onBlur}
                   error={step2Form.formState.errors.contactPhone?.message}
-                  keyboardType="phone-pad"
-                  maxLength={10}
                   returnKeyType="next"
                 />
               )} />
 
               <Controller control={step2Form.control} name="contactEmail" render={({ field }) => (
                 <AppInput
+                  kind="email"
                   label="Email (Optional)"
                   placeholder="name@company.com"
                   value={field.value}
                   onChangeText={field.onChange}
                   onBlur={field.onBlur}
                   error={step2Form.formState.errors.contactEmail?.message}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
                   returnKeyType="next"
                 />
               )} />
@@ -823,7 +836,10 @@ export function LeadCreateScreen() {
                     label="Reason for cancellation"
                     placeholder="Why is this lead not qualified?"
                     value={notQualRemark}
-                    onChangeText={setNotQualRemark}
+                    onChangeText={t => { setNotQualRemark(t); if (s3Errors.remark) setS3Errors({}); }}
+                    error={s3Errors.remark}
+                    maxLength={LIMITS.reason.max}
+                    showCount
                     multiline
                     style={{ minHeight: 120, textAlignVertical: 'top' }}
                   />
@@ -887,6 +903,9 @@ export function LeadCreateScreen() {
                         {followUpDate ? followUpDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Select date'}
                       </AppText>
                     </TouchableOpacity>
+                    {s3Errors.followUpDate ? (
+                      <AppText style={{ fontSize: 12, marginTop: 4 }} color={theme.colors.error}>{s3Errors.followUpDate}</AppText>
+                    ) : null}
                     {showFollowUpPicker && (
                       Platform.OS === 'ios' ? (
                         <Modal transparent animationType="slide">
@@ -926,6 +945,8 @@ export function LeadCreateScreen() {
                     placeholder="Notes for follow-up…"
                     value={followUpRemarks}
                     onChangeText={setFollowUpRemarks}
+                    error={s3Errors.remarks}
+                    maxLength={LIMITS.longNote}
                     multiline
                     style={{ minHeight: 120, textAlignVertical: 'top' }}
                   />
@@ -985,7 +1006,9 @@ export function LeadCreateScreen() {
                     label="Quotation Number"
                     placeholder="e.g. QT-2026-001"
                     value={quotationRef}
-                    onChangeText={setQuotationRef}
+                    onChangeText={t => { setQuotationRef(t); if (s3Errors.quotationRef) setS3Errors(p => ({ ...p, quotationRef: '' })); }}
+                    error={s3Errors.quotationRef || undefined}
+                    maxLength={60}
                     returnKeyType="next"
                   />
                   <View style={{ marginBottom: 4 }}>
@@ -1000,6 +1023,9 @@ export function LeadCreateScreen() {
                         {quotationDate ? quotationDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Select date'}
                       </AppText>
                     </TouchableOpacity>
+                    {s3Errors.quotationDate ? (
+                      <AppText style={{ fontSize: 12, marginTop: 4 }} color={theme.colors.error}>{s3Errors.quotationDate}</AppText>
+                    ) : null}
                     {showQuotationPicker && (
                       Platform.OS === 'ios' ? (
                         <Modal transparent animationType="slide">
@@ -1037,9 +1063,10 @@ export function LeadCreateScreen() {
                   <AppInput
                     label="Amount"
                     placeholder="e.g. 150000"
+                    kind="amount"
                     value={quotationAmount}
-                    onChangeText={setQuotationAmount}
-                    keyboardType="numeric"
+                    onChangeText={t => { setQuotationAmount(t); if (s3Errors.quotationAmount) setS3Errors(p => ({ ...p, quotationAmount: '' })); }}
+                    error={s3Errors.quotationAmount || undefined}
                   />
                   <TouchableOpacity
                     onPress={onSaveStep3}

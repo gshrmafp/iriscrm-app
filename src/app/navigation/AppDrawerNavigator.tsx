@@ -76,7 +76,7 @@ const DRAWER_SECTIONS: DrawerSection[] = [
         label: 'Dashboard',
         subtitle: 'Pipeline, stages & follow-ups',
         Icon: LayoutDashboard,
-        requires: 'sales.lead.view',
+        requires: 'sales.dashboard.view',
       },
       {
         name: 'SalesStack',

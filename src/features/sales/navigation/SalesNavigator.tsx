@@ -1,5 +1,6 @@
 import React from 'react';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { STACK_SCREEN_OPTIONS } from '@/app/navigation/stackOptions';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SalesStackParamList, SalesTabParamList } from './types';
 import { DashboardScreen } from '@/features/sales/dashboard/screens/DashboardScreen';
@@ -25,7 +26,7 @@ const Stack = createNativeStackNavigator<SalesStackParamList>();
 // drawer's Sales section, and the app-wide footer is below.
 function SalesTabNavigator() {
   return (
-    <Tab.Navigator tabBar={() => null} screenOptions={{ headerShown: false }}>
+    <Tab.Navigator tabBar={() => null} screenOptions={{ headerShown: false, freezeOnBlur: true, animation: 'none' }}>
       <Tab.Screen name="Home" component={DashboardScreen} />
       <Tab.Screen name="Leads" component={LeadsScreen} />
       <Tab.Screen name="Activities" component={ActivitiesScreen} />
@@ -36,12 +37,7 @@ function SalesTabNavigator() {
 export function SalesNavigator() {
   return (
     <Stack.Navigator
-      screenOptions={{
-        headerShown: false,
-        animation: 'slide_from_right',
-        animationDuration: 200,
-        animationTypeForReplace: 'push',
-      }}
+      screenOptions={{ ...STACK_SCREEN_OPTIONS, animationTypeForReplace: 'push' }}
     >
       <Stack.Screen name="SalesTabs"         component={SalesTabNavigator} />
       <Stack.Screen name="LeadCreate"        component={LeadCreateScreen}

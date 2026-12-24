@@ -17,6 +17,7 @@ import {
   isOpportunityClosed,
 } from '@/services/api/opportunities.api';
 import { WinPurchaseOrderForm } from '@/features/sales/opportunities/components/WinPurchaseOrderForm';
+import { toast } from '@/components/feedback/Toast';
 
 type RouteProps = RouteProp<SalesStackParamList, 'OpportunityDetail'>;
 
@@ -76,18 +77,18 @@ export function OpportunityDetailScreen() {
   const transitionMutation = useMutation({
     mutationFn: (toStage: OpportunityStage) => opportunitiesApi.transitionStage(route.params.id, toStage),
     onSuccess: invalidate,
-    onError: () => Alert.alert('Error', 'Could not update the stage.'),
+    onError: () => toast.error('Could not update the stage.'),
   });
 
   const lostMutation = useMutation({
     mutationFn: (reason: string) => opportunitiesApi.markLost(route.params.id, reason),
     onSuccess: invalidate,
-    onError: () => Alert.alert('Error', 'Could not mark this opportunity lost.'),
+    onError: () => toast.error('Could not mark this opportunity lost.'),
   });
 
   const handleWon = () => {
     setShowWinInput(false);
-    Alert.alert('Purchase Order Captured', 'This opportunity has been marked as won.');
+    toast.success('Purchase Order Captured', 'This opportunity has been marked as won.');
   };
 
   const handleMarkLost = () => {

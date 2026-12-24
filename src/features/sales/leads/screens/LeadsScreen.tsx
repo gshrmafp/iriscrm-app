@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   FlatList,
@@ -11,9 +11,9 @@ import {
 } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, keepPreviousData } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Search, Plus, MapPin, User, FileText } from 'lucide-react-native';
+import { Search, Plus } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
@@ -21,6 +21,7 @@ import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuBut
 import { NotificationBell } from '@/components/common/NotificationBell';
 import { SkeletonLeadCard, EmptyState } from '@/components/feedback';
 import { useDebounceSearch } from '@/hooks/useDebounceSearch';
+import { useMyPermissions } from '@/hooks/useMyPermissions';
 import { SalesStackParamList, SalesTabParamList } from '@/features/sales/navigation/types';
 import { leadsApi, Lead } from '@/services/api/leads.api';
 
@@ -28,30 +29,27 @@ type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
 const PAGE_SIZE = 20;
 
-const STATUS_BADGE: Record<string, { label: string; bg: string; color: string }> = {
-  NEW:       { label: 'New',       bg: '#FEF3C7', color: '#D97706' },
-  QUALIFIED: { label: 'Qualified', bg: '#D1FAE5', color: '#065F46' },
-  LOST:      { label: 'Lost',      bg: '#FEE2E2', color: '#991B1B' },
+type Tone = 'info' | 'success' | 'warning' | 'error' | 'purple' | 'neutral';
+
+const STATUS_BADGE: Record<string, { label: string; tone: Tone }> = {
+  NEW:       { label: 'New',       tone: 'info' },
+  QUALIFIED: { label: 'Qualified', tone: 'success' },
+  LOST:      { label: 'Lost',      tone: 'error' },
 };
 
-const OPPORTUNITY_STAGE_BADGE: Record<string, { label: string; bg: string; color: string }> = {
-  QUOTATION:      { label: 'Quotation',      bg: '#FEF3C7', color: '#D97706' },
-  FOLLOWUP:       { label: 'Quotation',      bg: '#FEF3C7', color: '#D97706' },
-  MEETING:        { label: 'Meeting',        bg: '#E0E7FF', color: '#4338CA' },
-  PURCHASE_ORDER: { label: 'PO',             bg: '#DCFCE7', color: '#15803D' },
-  LOST:           { label: 'Lost',           bg: '#FEE2E2', color: '#991B1B' },
+const OPPORTUNITY_STAGE_BADGE: Record<string, { label: string; tone: Tone }> = {
+  QUOTATION:      { label: 'Quotation', tone: 'warning' },
+  FOLLOWUP:       { label: 'Quotation', tone: 'warning' },
+  MEETING:        { label: 'Meeting',   tone: 'purple' },
+  PURCHASE_ORDER: { label: 'PO',        tone: 'success' },
+  LOST:           { label: 'Lost',      tone: 'error' },
 };
 
-const STEP_META = [
-  { label: 'Site Visit', icon: MapPin },
-  { label: 'Contact', icon: User },
-  { label: 'Qualify', icon: FileText },
-];
+const STEP_LABELS = ['Site Visit', 'Contact', 'Qualify'];
 
 type FilterTab = {
   key: string;
   label: string;
-  emoji?: string;
   // Composite "Lead Journey" stage filter — one of the 7 canonical values
   // (see leads.api.ts's LeadStageFilter). Folds status/currentStep and
   // Opportunity.stage the same way the backend's buildStageWhere() does.
@@ -60,30 +58,40 @@ type FilterTab = {
 };
 
 const FILTER_TABS: FilterTab[] = [
-  { key: 'all',            label: 'All' },
-  { key: 'draft',          label: 'Drafts',     emoji: '📝', isDraft: true },
-  { key: 'new_lead',       label: 'New Visit',  emoji: '🔵', stage: 'NEW_LEAD' },
-  { key: 'contacted',      label: 'Contacted',  emoji: '📞', stage: 'CONTACTED' },
-  { key: 'qualified',      label: 'Qualified',  emoji: '✅', stage: 'QUALIFIED' },
-  { key: 'quotation',      label: 'Quotation',  emoji: '📄', stage: 'QUOTATION' },
-  { key: 'meeting',        label: 'Meeting',    emoji: '🤝', stage: 'MEETING' },
-  { key: 'po',             label: 'PO',         emoji: '🏆', stage: 'PURCHASE_ORDER' },
-  { key: 'lost',           label: 'Lost',       emoji: '❌', stage: 'LOST' },
+  { key: 'all',       label: 'All' },
+  { key: 'draft',     label: 'Drafts',    isDraft: true },
+  { key: 'new_lead',  label: 'New Visit', stage: 'NEW_LEAD' },
+  { key: 'contacted', label: 'Contacted', stage: 'CONTACTED' },
+  { key: 'qualified', label: 'Qualified', stage: 'QUALIFIED' },
+  { key: 'quotation', label: 'Quotation', stage: 'QUOTATION' },
+  { key: 'meeting',   label: 'Meeting',   stage: 'MEETING' },
+  { key: 'po',        label: 'PO',        stage: 'PURCHASE_ORDER' },
+  { key: 'lost',      label: 'Lost',      stage: 'LOST' },
 ];
 
-const AVATAR_COLORS = [
-  '#3B4ECC', '#7C3AED', '#059669', '#B45309',
-  '#DC2626', '#0891B2', '#9333EA', '#65A30D', '#C2410C',
-];
+function useToneColors() {
+  const c = useTheme().colors;
+  return (tone: Tone) => ({
+    info:    { fg: c.info,        bg: c.infoBg },
+    success: { fg: c.success,     bg: c.successBg },
+    warning: { fg: c.warningText, bg: c.warningBg },
+    error:   { fg: c.error,       bg: c.errorBg },
+    purple:  { fg: c.purple,      bg: c.purpleBg },
+    neutral: { fg: c.textSecondary, bg: c.surfaceMuted },
+  }[tone]);
+}
 
-function avatarColor(name: string): string {
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) & 0xffffffff;
-  return AVATAR_COLORS[Math.abs(h) % AVATAR_COLORS.length];
+/**
+ * Unfinished wizard lead. A lead that already has an opportunity or was marked
+ * lost is treated by its stage instead, even if its steps were never finished
+ * (older/imported records).
+ */
+function isDraftLead(item: Lead): boolean {
+  return (item.currentStep ?? 3) < 3 && !item.opportunity && item.status !== 'LOST';
 }
 
 function initials(name: string): string {
-  return name.split(' ').slice(0, 2).map(w => w[0] ?? '').join('').toUpperCase() || '?';
+  return name.split(' ').filter(Boolean).slice(0, 2).map(w => w[0] ?? '').join('').toUpperCase() || '?';
 }
 
 function formatDealValue(val?: number): string | null {
@@ -104,117 +112,86 @@ function timeAgoLabel(dateStr?: string): string {
   return new Date(dateStr).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-function StepProgress({ step }: { step: number }) {
+/** Thin 3-segment bar for unfinished leads: completed steps filled, the rest muted. */
+function DraftProgress({ step }: { step: number }) {
   const theme = useTheme();
+  const done = Math.max(0, Math.min(3, step));
+  const next = STEP_LABELS[done] ?? STEP_LABELS[2];
   return (
-    <View style={stepStyles.row}>
-      {STEP_META.map((s, i) => {
-        const done = i < step;
-        const current = i === step;
-        const StepIcon = s.icon;
-        return (
-          <React.Fragment key={i}>
-            {i > 0 && (
-              <View style={[stepStyles.line, { backgroundColor: done ? '#10B981' : theme.colors.border }]} />
-            )}
-            <View style={stepStyles.item}>
-              <View style={[
-                stepStyles.dot,
-                done
-                  ? { backgroundColor: '#D1FAE5', borderColor: '#10B981' }
-                  : current
-                    ? { backgroundColor: '#FEF3C7', borderColor: '#D97706' }
-                    : { backgroundColor: theme.colors.surfaceAlt, borderColor: theme.colors.border },
-              ]}>
-                <StepIcon size={8} color={done ? '#10B981' : current ? '#D97706' : theme.colors.textMuted} strokeWidth={2.5} />
-              </View>
-              <AppText style={[stepStyles.label, { color: done ? '#10B981' : current ? '#D97706' : theme.colors.textMuted }]}>
-                {s.label}
-              </AppText>
-            </View>
-          </React.Fragment>
-        );
-      })}
+    <View style={styles.progressWrap}>
+      <View style={styles.progressBar}>
+        {STEP_LABELS.map((_, i) => (
+          <View
+            key={i}
+            style={[styles.progressSeg, { backgroundColor: i < done ? theme.colors.primary : theme.colors.surfaceMuted }]}
+          />
+        ))}
+      </View>
+      <AppText style={styles.progressText} color={theme.colors.textMuted}>
+        {done} of 3 done · {next} pending
+      </AppText>
     </View>
   );
 }
 
-const stepStyles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', marginTop: 8 },
-  item: { alignItems: 'center', gap: 2 },
-  dot: {
-    width: 18, height: 18, borderRadius: 9,
-    borderWidth: 1.5,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  line: { flex: 1, height: 1.5, borderRadius: 1, marginHorizontal: 3, marginBottom: 14 },
-  label: { fontSize: 8, fontFamily: 'Inter-Medium' },
-});
-
 function LeadCard({ item, onPress }: { item: Lead; onPress: () => void }) {
   const theme = useTheme();
-  const isDraft = (item.currentStep ?? 3) < 3;
+  const tones = useToneColors();
+  const isDraft = isDraftLead(item);
   const displayName = item.contactName || item.companyName || 'Unknown';
-  const company = item.companyName;
+  const company = item.contactName ? item.companyName : undefined;
   const badge = isDraft
-    ? { label: `Draft · Step ${item.currentStep ?? 1}/3`, bg: '#FEF3C7', color: '#D97706' }
+    ? { label: 'Draft', tone: 'warning' as Tone }
     : item.opportunity
-      ? OPPORTUNITY_STAGE_BADGE[item.opportunity.stage] ?? { label: item.opportunity.stage, bg: theme.colors.surfaceAlt, color: theme.colors.textMuted }
-      : STATUS_BADGE[item.status] ?? { label: item.status, bg: theme.colors.surfaceAlt, color: theme.colors.textMuted };
-  const avatarBg = avatarColor(displayName);
-  const ini = initials(displayName);
+      ? OPPORTUNITY_STAGE_BADGE[item.opportunity.stage] ?? { label: item.opportunity.stage, tone: 'neutral' as Tone }
+      : STATUS_BADGE[item.status] ?? { label: item.status, tone: 'neutral' as Tone };
+  const badgeColors = tones(badge.tone);
   const age = timeAgoLabel(item.updatedAt || item.createdAt);
+  const value = item.opportunity ? formatDealValue(Number(item.opportunity.value)) : null;
 
   return (
-    <TouchableOpacity onPress={onPress} activeOpacity={0.75} style={[styles.leadCard, { backgroundColor: theme.colors.surface, borderColor: isDraft ? '#FDE68A' : theme.colors.border }]}>
-      <View style={[styles.leadAvatar, { backgroundColor: avatarBg }]}>
-        <AppText style={styles.leadAvatarText}>{ini}</AppText>
-      </View>
-      <View style={styles.leadInfo}>
-        <View style={styles.leadTopRow}>
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={`${displayName}${company ? `, ${company}` : ''}, ${badge.label}, ${item.refNo}`}
+      style={[styles.leadCard, { backgroundColor: theme.colors.surface }]}
+    >
+      <View style={styles.leadTopRow}>
+        <View style={[styles.leadAvatar, { backgroundColor: theme.colors.primarySubtle }]}>
+          <AppText style={styles.leadAvatarText} color={theme.colors.primary}>{initials(displayName)}</AppText>
+        </View>
+        <View style={styles.leadTitleCol}>
           <AppText style={styles.leadName} color={theme.colors.text} numberOfLines={1}>
             {displayName}
           </AppText>
-          <View style={[styles.statusBadge, { backgroundColor: badge.bg }]}>
-            <AppText style={styles.statusBadgeText} color={badge.color}>{badge.label}</AppText>
-          </View>
+          {company ? (
+            <AppText style={styles.leadCompany} color={theme.colors.textSecondary} numberOfLines={1}>
+              {company}
+            </AppText>
+          ) : null}
         </View>
-        {company ? (
-          <AppText style={styles.leadCompany} color={theme.colors.textSecondary} numberOfLines={1}>
-            {company}
-          </AppText>
+        <View style={[styles.statusBadge, { backgroundColor: badgeColors.bg }]}>
+          <AppText style={styles.statusBadgeText} color={badgeColors.fg}>{badge.label}</AppText>
+        </View>
+      </View>
+
+      {isDraft ? (
+        <DraftProgress step={(item.currentStep ?? 1)} />
+      ) : item.discussionNote ? (
+        <AppText style={styles.leadNote} color={theme.colors.textMuted} numberOfLines={1}>
+          {item.discussionNote}
+        </AppText>
+      ) : null}
+
+      <View style={[styles.leadMetaRow, { borderTopColor: theme.colors.divider }]}>
+        <AppText style={styles.leadMeta} color={theme.colors.textMuted} numberOfLines={1}>
+          <AppText style={styles.leadRef} color={theme.colors.textSecondary}>{item.refNo}</AppText>
+          {age ? `  ·  Updated ${age}` : ''}
+        </AppText>
+        {value ? (
+          <AppText style={styles.dealValue} color={theme.colors.text}>{value}</AppText>
         ) : null}
-
-        {/* Draft leads show step progress instead of the discussion note */}
-        {isDraft ? (
-          <StepProgress step={item.currentStep ?? 1} />
-        ) : (
-          <>
-            {item.discussionNote ? (
-              <AppText style={styles.leadNote} color={theme.colors.textMuted} numberOfLines={1}>
-                {item.discussionNote}
-              </AppText>
-            ) : null}
-          </>
-        )}
-
-        <View style={styles.leadBottomRow}>
-          <View style={styles.leadBottomLeft}>
-            <AppText style={styles.leadRef} color={theme.colors.textMuted} numberOfLines={1}>
-              {item.refNo}
-            </AppText>
-            {age ? (
-              <AppText style={styles.leadAge} color={theme.colors.textMuted}>
-                · {age}
-              </AppText>
-            ) : null}
-          </View>
-          {item.opportunity && (
-            <AppText style={styles.dealValue} color={theme.colors.text}>
-              {formatDealValue(Number(item.opportunity.value))}
-            </AppText>
-          )}
-        </View>
       </View>
     </TouchableOpacity>
   );
@@ -222,6 +199,9 @@ function LeadCard({ item, onPress }: { item: Lead; onPress: () => void }) {
 
 export function LeadsScreen() {
   const theme = useTheme();
+  // Every lead write (create, wizard steps, follow-ups) needs sales.lead.create;
+  // without it (e.g. Auditor) the list is read-only.
+  const canCreate = useMyPermissions().has('sales.lead.create');
   const navigation = useNavigation<Nav>();
   const route = useRoute<RouteProp<SalesTabParamList, 'Leads'>>();
   const insets = useSafeAreaInsets();
@@ -241,6 +221,15 @@ export function LeadsScreen() {
   const [activeFilter, setActiveFilter] = useState<FilterTab>(initialFilter);
   const ownerId = route.params?.ownerId;
 
+  // Keep the selected filter chip fully in view (it may start off-screen when
+  // the Dashboard deep-links to a later stage such as PO or Lost).
+  const chipScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const chipX = useRef<Record<string, number>>({});
+  useEffect(() => {
+    const x = chipX.current[activeFilter.key];
+    if (x !== undefined) chipScrollRef.current?.scrollTo({ x: Math.max(0, x - 48), animated: true });
+  }, [activeFilter.key]);
+
   useEffect(() => {
     if (route.params?.filter) {
       const matched = findFilterTab(route.params.filter);
@@ -248,7 +237,7 @@ export function LeadsScreen() {
     }
   }, [route.params?.filter]);
 
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, refetch } =
+  const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError, refetch, isPlaceholderData } =
     useInfiniteQuery({
       queryKey: ['leads', debouncedSearch, activeFilter.key, ownerId],
       queryFn: ({ pageParam }) =>
@@ -269,12 +258,15 @@ export function LeadsScreen() {
         return fetched < lastPage.total ? lastPage.page + 1 : undefined;
       },
       refetchOnMount: 'always',
+      // Typing a search or switching a filter keeps the current list on screen
+      // (dimmed) until the new results arrive, instead of flashing skeletons.
+      placeholderData: keepPreviousData,
     });
 
   const allLeads = data?.pages.flatMap(p => p.items) ?? [];
   // Client-side filter for drafts since backend doesn't have a draft status
   const leads = activeFilter.isDraft
-    ? allLeads.filter(l => (l.currentStep ?? 3) < 3)
+    ? allLeads.filter(isDraftLead)
     : allLeads;
   const totalCount = activeFilter.isDraft ? leads.length : (data?.pages[0]?.total ?? 0);
 
@@ -292,12 +284,16 @@ export function LeadsScreen() {
             </AppText>
           </View>
           <View style={styles.headerActions}>
-            <TouchableOpacity
-              onPress={() => navigation.navigate('LeadCreate')}
-              style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
-            >
-              <Plus size={20} color="#FFF" strokeWidth={2.5} />
-            </TouchableOpacity>
+            {canCreate && (
+              <TouchableOpacity
+                onPress={() => navigation.navigate('LeadCreate')}
+                style={[styles.addBtn, { backgroundColor: theme.colors.primary }]}
+                accessibilityRole="button"
+                accessibilityLabel="New lead"
+              >
+                <Plus size={20} color="#FFF" strokeWidth={2.5} />
+              </TouchableOpacity>
+            )}
             <NotificationBell size={40} onPress={() => navigation.navigate('Notifications')} />
           </View>
         </View>
@@ -316,26 +312,26 @@ export function LeadsScreen() {
           />
         </View>
 
-        {/* Status filter chips */}
-        <ScrollView showsVerticalScrollIndicator={false} horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filterRow}>
+        {/* Stage filter */}
+        <ScrollView ref={chipScrollRef} horizontal showsHorizontalScrollIndicator={false} style={styles.filterScroll} contentContainerStyle={styles.filterRow}>
           {FILTER_TABS.map(f => {
             const active = f.key === activeFilter.key;
             return (
               <TouchableOpacity
                 key={f.key}
                 onPress={() => setActiveFilter(f)}
-                style={[
-                  styles.chip,
-                  {
-                    backgroundColor: active ? theme.colors.primary : theme.colors.surface,
-                    borderColor: active ? theme.colors.primary : theme.colors.border,
-                  },
-                ]}
+                onLayout={e => {
+                  chipX.current[f.key] = e.nativeEvent.layout.x;
+                  if (active) chipScrollRef.current?.scrollTo({ x: Math.max(0, e.nativeEvent.layout.x - 48), animated: false });
+                }}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={[styles.chip, { backgroundColor: active ? theme.colors.primary : theme.colors.surfaceMuted }]}
               >
-                {f.emoji && !active ? (
-                  <AppText style={styles.chipEmoji}>{f.emoji}</AppText>
-                ) : null}
-                <AppText style={{ ...styles.chipText, color: active ? '#FFF' : theme.colors.textSecondary } as TextStyle}>
+                <AppText
+                  style={active ? styles.chipTextActive : styles.chipText}
+                  color={active ? theme.colors.onPrimary : theme.colors.textSecondary}
+                >
                   {f.label}
                 </AppText>
               </TouchableOpacity>
@@ -359,14 +355,17 @@ export function LeadsScreen() {
         <FlatList
           data={leads}
           keyExtractor={item => item.id}
+          style={isPlaceholderData ? styles.stale : undefined}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
-          onEndReached={() => hasNextPage && fetchNextPage()}
+          onEndReached={() => hasNextPage && !isPlaceholderData && fetchNextPage()}
           onEndReachedThreshold={0.4}
           ListHeaderComponent={leads.length > 0 ? (
             <View style={styles.listHeader}>
-              <AppText style={styles.listCount} color={theme.colors.textSecondary}>{totalCount} leads</AppText>
-              <AppText style={styles.listSort} color={theme.colors.textMuted}>Recently updated</AppText>
+              <AppText style={styles.listCount} color={theme.colors.textSecondary}>
+                {activeFilter.key === 'all' ? 'All leads' : activeFilter.label}
+              </AppText>
+              <AppText style={styles.listSort} color={theme.colors.textMuted}>Sorted by last update</AppText>
             </View>
           ) : undefined}
           ListFooterComponent={isFetchingNextPage
@@ -375,12 +374,12 @@ export function LeadsScreen() {
           ListEmptyComponent={
             <EmptyState
               title={activeFilter.isDraft ? 'No draft leads' : 'No leads found'}
-              message={debouncedSearch ? 'Try different search terms' : activeFilter.isDraft ? 'All your leads are complete' : 'Tap + to add your first lead'}
+              message={debouncedSearch ? 'Try different search terms' : activeFilter.isDraft ? 'All your leads are complete' : canCreate ? 'Tap + to add your first lead' : 'Leads in your region show up here'}
             />
           }
           renderItem={({ item }) => (
             <LeadCard item={item} onPress={() => {
-              if ((item.currentStep ?? 3) < 3) {
+              if (canCreate && isDraftLead(item)) {
                 navigation.navigate('LeadCreate', { resumeLeadId: item.id });
               } else {
                 navigation.navigate('LeadDetail', { id: item.id });
@@ -413,45 +412,41 @@ const styles = StyleSheet.create({
   addBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   searchWrap: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, height: 44 },
   searchInput: { flex: 1, fontSize: 14, fontFamily: 'Inter-Regular', paddingVertical: 0 },
-  filterScroll: { marginHorizontal: -4 },
-  filterRow: { paddingHorizontal: 4, gap: 6 },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 20,
-    borderWidth: 1,
-    gap: 4,
-  },
-  chipEmoji: { fontSize: 12 },
+  filterScroll: { marginHorizontal: -16 },
+  filterRow: { paddingHorizontal: 16, gap: 6 },
+  chip: { height: 32, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center' },
   chipText: { fontSize: 13, fontFamily: 'Inter-Medium' },
-  listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  listCount: { fontSize: 13, fontFamily: 'Inter-SemiBold' },
+  chipTextActive: { fontSize: 13, fontFamily: 'Inter-SemiBold' },
+  listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, paddingHorizontal: 2 },
+  listCount: { fontSize: 12, fontFamily: 'Inter-SemiBold', letterSpacing: 0.3 },
   listSort: { fontSize: 12, fontFamily: 'Inter-Regular' },
-  list: { padding: 16, paddingBottom: 24 },
-  leadCard: {
+  list: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24 },
+  leadCard: { borderRadius: 12, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 10, marginBottom: 8 },
+  leadTopRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  leadAvatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  leadAvatarText: { fontSize: 13, fontFamily: 'Inter-SemiBold' },
+  leadTitleCol: { flex: 1, minWidth: 0 },
+  leadName: { fontSize: 15, lineHeight: 20, fontFamily: 'Inter-SemiBold' },
+  leadCompany: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter-Regular' },
+  statusBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  statusBadgeText: { fontSize: 11, fontFamily: 'Inter-SemiBold', letterSpacing: 0.2 },
+  leadNote: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter-Regular', marginTop: 8, marginLeft: 46 },
+  progressWrap: { marginTop: 8, marginLeft: 46, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  progressBar: { flexDirection: 'row', gap: 3, width: 66 },
+  progressSeg: { flex: 1, height: 4, borderRadius: 2 },
+  progressText: { flex: 1, fontSize: 12, fontFamily: 'Inter-Regular' },
+  leadMetaRow: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 14,
-    marginBottom: 10,
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  leadAvatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0, marginTop: 2 },
-  leadAvatarText: { fontSize: 15, fontFamily: 'Inter-Bold', color: '#FFFFFF' },
-  leadInfo: { flex: 1, gap: 3 },
-  leadTopRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  leadName: { flex: 1, fontSize: 15, fontFamily: 'Inter-SemiBold' },
-  statusBadge: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 20 },
-  statusBadgeText: { fontSize: 10, fontFamily: 'Inter-SemiBold' },
-  leadCompany: { fontSize: 13, fontFamily: 'Inter-Regular' },
-  leadNote: { fontSize: 12, fontFamily: 'Inter-Regular' },
-  leadBottomRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
-  leadBottomLeft: { flexDirection: 'row', alignItems: 'center', gap: 4, flex: 1 },
-  leadRef: { fontSize: 11, fontFamily: 'Inter-Medium' },
-  leadAge: { fontSize: 11, fontFamily: 'Inter-Regular' },
+  leadMeta: { flex: 1, fontSize: 12, fontFamily: 'Inter-Regular' },
+  leadRef: { fontSize: 12, fontFamily: 'Inter-Medium' },
   dealValue: { fontSize: 14, fontFamily: 'Inter-SemiBold' },
   footerLoader: { paddingVertical: 16, alignItems: 'center' },
+  stale: { opacity: 0.5 },
 });

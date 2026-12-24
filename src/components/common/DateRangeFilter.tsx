@@ -44,54 +44,81 @@ function presetToRange(preset: Preset): DateRangeValue {
   return { dateFrom: start.toISOString(), dateTo: now.toISOString() };
 }
 
-function DateField({ label, value, onChange }: { label: string; value: Date; onChange: (d: Date) => void }) {
+function DateField({
+  label,
+  value,
+  onChange,
+  minimumDate,
+  maximumDate,
+}: {
+  label: string;
+  value: Date;
+  onChange: (d: Date) => void;
+  minimumDate?: Date;
+  maximumDate?: Date;
+}) {
   const theme = useTheme();
   const [show, setShow] = useState(false);
+  // iOS edits a draft so "Cancel" really cancels; "Done" commits it.
+  const [draft, setDraft] = useState(value);
+
+  function open() {
+    setDraft(value);
+    setShow(true);
+  }
 
   return (
     <>
       <TouchableOpacity
-        onPress={() => setShow(true)}
+        onPress={open}
         style={[st.dateField, { borderColor: theme.colors.borderStrong, backgroundColor: theme.colors.surface }]}
         activeOpacity={0.7}
+        accessibilityRole="button"
+        accessibilityLabel={label}
       >
         <Calendar size={13} color={theme.colors.primary} strokeWidth={2} />
-        <AppText style={st.dateFieldText} color={theme.colors.text}>
+        <AppText style={st.dateFieldText} color={theme.colors.text} numberOfLines={1}>
           {value.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
         </AppText>
       </TouchableOpacity>
-      {show && (
-        Platform.OS === 'ios' ? (
-          <Modal transparent animationType="slide">
-            <View style={[st.pickerOverlay, { backgroundColor: theme.colors.overlay }]}>
-              <View style={[st.pickerSheet, { backgroundColor: theme.colors.surface }]}>
-                <View style={st.pickerHeader}>
-                  <TouchableOpacity onPress={() => setShow(false)}>
-                    <AppText style={st.pickerCancel} color={theme.colors.textMuted}>Cancel</AppText>
-                  </TouchableOpacity>
-                  <AppText style={st.pickerTitle} color={theme.colors.text}>{label}</AppText>
-                  <TouchableOpacity onPress={() => setShow(false)}>
-                    <AppText style={st.pickerDone} color={theme.colors.primary}>Done</AppText>
-                  </TouchableOpacity>
-                </View>
-                <DateTimePicker
-                  value={value}
-                  mode="date"
-                  display="spinner"
-                  onChange={(_: DateTimePickerEvent, d?: Date) => { if (d) onChange(d); }}
-                />
+      {Platform.OS === 'ios' ? (
+        <Modal visible={show} transparent animationType="fade" onRequestClose={() => setShow(false)}>
+          <View style={[st.pickerOverlay, { backgroundColor: theme.colors.overlay }]}>
+            <TouchableOpacity style={st.pickerBackdrop} activeOpacity={1} onPress={() => setShow(false)} />
+            <View style={[st.pickerSheet, { backgroundColor: theme.colors.surface }]}>
+              <View style={[st.pickerHeader, { borderBottomColor: theme.colors.border }]}>
+                <TouchableOpacity onPress={() => setShow(false)} hitSlop={8}>
+                  <AppText style={st.pickerCancel} color={theme.colors.textMuted}>Cancel</AppText>
+                </TouchableOpacity>
+                <AppText style={st.pickerTitle} color={theme.colors.text}>{label}</AppText>
+                <TouchableOpacity onPress={() => { onChange(draft); setShow(false); }} hitSlop={8}>
+                  <AppText style={st.pickerDone} color={theme.colors.primary}>Done</AppText>
+                </TouchableOpacity>
               </View>
+              <DateTimePicker
+                value={draft}
+                mode="date"
+                display="spinner"
+                themeVariant={theme.mode}
+                textColor={theme.colors.text}
+                minimumDate={minimumDate}
+                maximumDate={maximumDate}
+                style={st.picker}
+                onChange={(_: DateTimePickerEvent, d?: Date) => { if (d) setDraft(d); }}
+              />
             </View>
-          </Modal>
-        ) : (
-          <DateTimePicker
-            value={value}
-            mode="date"
-            display="default"
-            onChange={(_: DateTimePickerEvent, d?: Date) => { setShow(false); if (d) onChange(d); }}
-          />
-        )
-      )}
+          </View>
+        </Modal>
+      ) : show ? (
+        <DateTimePicker
+          value={value}
+          mode="date"
+          display="default"
+          minimumDate={minimumDate}
+          maximumDate={maximumDate}
+          onChange={(_: DateTimePickerEvent, d?: Date) => { setShow(false); if (d) onChange(d); }}
+        />
+      ) : null}
     </>
   );
 }
@@ -170,9 +197,9 @@ export function DateRangeFilter({
 
       {showCustom ? (
         <View style={[st.customRow, { backgroundColor: theme.colors.surface }]}>
-          <DateField label="From date" value={customFrom} onChange={setCustomFrom} />
+          <DateField label="From date" value={customFrom} onChange={setCustomFrom} maximumDate={customTo} />
           <AppText style={st.toText} color={theme.colors.textMuted}>to</AppText>
-          <DateField label="To date" value={customTo} onChange={setCustomTo} />
+          <DateField label="To date" value={customTo} onChange={setCustomTo} minimumDate={customFrom} />
           <TouchableOpacity onPress={applyCustom} style={[st.applyBtn, { backgroundColor: theme.colors.primary }]} activeOpacity={0.8}>
             <AppText style={st.applyText} color={theme.colors.onPrimary}>Apply</AppText>
           </TouchableOpacity>
@@ -196,8 +223,10 @@ const st = StyleSheet.create({
   applyBtn: { height: 36, justifyContent: 'center', paddingHorizontal: 12, borderRadius: 6 },
   applyText: { fontSize: 13, fontFamily: 'Inter-SemiBold' },
   pickerOverlay: { flex: 1, justifyContent: 'flex-end' },
-  pickerSheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: 24 },
-  pickerHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14 },
+  pickerBackdrop: { flex: 1 },
+  picker: { alignSelf: 'center', height: 216 },
+  pickerSheet: { borderTopLeftRadius: 16, borderTopRightRadius: 16, paddingBottom: 34 },
+  pickerHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
   pickerCancel: { fontSize: 15, fontFamily: 'Inter-Medium' },
   pickerTitle: { fontSize: 14, fontFamily: 'Inter-SemiBold' },
   pickerDone: { fontSize: 15, fontFamily: 'Inter-SemiBold' },

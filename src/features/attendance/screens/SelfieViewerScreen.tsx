@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,7 +6,7 @@ import { MapPin, X } from 'lucide-react-native';
 import { AppText } from '@/components/common/AppText';
 import { formatClock, shortAddress } from '@/services/api/attendance.api';
 import { useSelfieSource } from '@/features/attendance/hooks/useAuthImage';
-import { openInMaps } from '@/features/attendance/components/DayLogCard';
+import { PunchLocationSheet } from '@/features/attendance/components/PunchLocationSheet';
 import { AttendanceStackParamList } from '@/features/attendance/navigation/types';
 
 const BG = '#111827';
@@ -18,6 +18,7 @@ export function SelfieViewerScreen() {
   const { params } = useRoute<RouteProp<AttendanceStackParamList, 'SelfieViewer'>>();
   const p = params.punch;
   const source = useSelfieSource(p.id);
+  const [showMap, setShowMap] = useState(false);
   const kind = `${p.bypassAnywhere ? 'Remote ' : ''}Clock-${p.type}`;
   const date = new Date(p.punchedAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', weekday: 'long', timeZone: 'Asia/Kolkata' });
   const place = shortAddress(p.address) ?? p.officeName ?? '';
@@ -44,12 +45,13 @@ export function SelfieViewerScreen() {
           <AppText style={styles.time} color="#FFF">{formatClock(p.punchedAt, true)}</AppText>
         </View>
         {p.latitude != null ? (
-          <TouchableOpacity onPress={() => openInMaps(p.latitude, p.longitude)} style={styles.mapBtn}>
+          <TouchableOpacity onPress={() => setShowMap(true)} style={styles.mapBtn}>
             <MapPin size={16} color="#C4B5FD" />
-            <AppText style={styles.mapText} color="#C4B5FD">Open location in Maps</AppText>
+            <AppText style={styles.mapText} color="#C4B5FD">View location on map</AppText>
           </TouchableOpacity>
         ) : null}
       </View>
+      <PunchLocationSheet punch={showMap ? p : null} onClose={() => setShowMap(false)} />
     </View>
   );
 }

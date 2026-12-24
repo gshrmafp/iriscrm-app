@@ -7,6 +7,7 @@ import { AppText } from '@/components/common/AppText';
 import { ATTENDANCE_KEYS, RegularizationRequest, attendanceApi, formatTime } from '@/services/api/attendance.api';
 import { apiErrorMessage } from '@/services/api/hrms.api';
 import { StackHeader } from '@/features/attendance/components/StackHeader';
+import { toast } from '@/components/feedback/Toast';
 
 export function statusPill(status: RegularizationRequest['status'], theme: ReturnType<typeof useTheme>) {
   if (status === 'APPROVED') return { bg: theme.colors.successLight, fg: theme.colors.success };
@@ -24,7 +25,7 @@ export function MyRegularizationsScreen() {
   const cancel = useMutation({
     mutationFn: (id: string) => attendanceApi.decide(id, 'cancel'),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ATTENDANCE_KEYS.root }),
-    onError: err => Alert.alert("Couldn't cancel", apiErrorMessage(err, 'Please try again.')),
+    onError: err => toast.error("Couldn't cancel", apiErrorMessage(err, 'Please try again.')),
   });
 
   return (

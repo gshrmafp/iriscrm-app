@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { LEAVE_KEYS, canSelfCancel, dateOf, daysWord, leaveApi } from '@/service
 import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { LeaveTimeline, StatusPill, TypeDot } from '@/features/leave/components/LeaveBits';
 import { LeaveStackParamList } from '@/features/leave/navigation/types';
+import { toast } from '@/components/feedback/Toast';
 
 export function LeaveRequestDetailScreen() {
   const theme = useTheme();
@@ -28,10 +29,10 @@ export function LeaveRequestDetailScreen() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: LEAVE_KEYS.root });
       await queryClient.invalidateQueries({ queryKey: ATTENDANCE_KEYS.root });
-      Alert.alert('Leave cancelled', 'Any days taken from your balance have been returned.');
+      toast.success('Leave cancelled', 'Any days taken from your balance have been returned.');
       navigation.goBack();
     },
-    onError: error => Alert.alert("Couldn't cancel", apiErrorMessage(error, 'Try again.')),
+    onError: error => toast.error("Couldn't cancel", apiErrorMessage(error, 'Try again.')),
   });
   const r = request.data;
 
@@ -81,6 +82,7 @@ export function LeaveRequestDetailScreen() {
               onChangeText={setReason}
               placeholder="Reason for cancelling (optional)"
               placeholderTextColor={theme.colors.textMuted}
+              maxLength={500}
               style={[styles.input, { borderColor: theme.colors.border, color: theme.colors.text, backgroundColor: theme.colors.surface }]}
             />
           ) : null}
