@@ -229,3 +229,9 @@ export const space = {
   '16': 64,
   '0.5': 2,
 } as const;
+
+/** Fixed brand colours (splash + native launch screen); never themed. */
+export const brandColors = {
+  splashBg: '#3B4ECC',
+  splashBgDeep: '#2A36A3',
+} as const;

@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { View, StyleSheet } from 'react-native';
 import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import { useAppSelector, useAppDispatch } from '@/app/store/hooks';
 import { bootstrapAuth } from '@/app/store/slices/authSlice';
@@ -21,19 +22,30 @@ export function RootNavigator() {
     ? { ...DarkTheme, colors: { ...DarkTheme.colors, background: theme.colors.background, card: theme.colors.surface, border: theme.colors.border } }
     : { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: theme.colors.background, card: theme.colors.surface, border: theme.colors.border } };
 
-  if (status === 'checking') {
-    return <SplashScreen />;
-  }
+  // The animated splash stays on top until its intro has played and auth is
+  // known; the app renders underneath so the fade-out reveals it directly.
+  const [splashDone, setSplashDone] = useState(false);
+  const onSplashFinish = useCallback(() => setSplashDone(true), []);
+  const ready = status !== 'checking';
 
   return (
-    <NavigationContainer theme={navTheme}>
-      {status === 'authenticated' ? (
-        <AppDrawerNavigator />
-      ) : status === 'region-inactive' ? (
-        <RegionInactiveScreen />
-      ) : (
-        <AuthNavigator />
-      )}
-    </NavigationContainer>
+    <View style={[styles.root, { backgroundColor: theme.colors.background }]}>
+      {ready ? (
+        <NavigationContainer theme={navTheme}>
+          {status === 'authenticated' ? (
+            <AppDrawerNavigator />
+          ) : status === 'region-inactive' ? (
+            <RegionInactiveScreen />
+          ) : (
+            <AuthNavigator />
+          )}
+        </NavigationContainer>
+      ) : null}
+      {splashDone ? null : <SplashScreen ready={ready} onFinish={onSplashFinish} />}
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand splash colour (design-tokens brand.splashBg): the window shows it
+         until the animated JS splash takes over, so there is no white flash. -->
+    <color name="splash_bg">#3B4ECC</color>
+</resources>
