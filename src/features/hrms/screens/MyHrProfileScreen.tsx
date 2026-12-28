@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, View, TouchableOpacity, StyleSheet, RefreshControl, ActivityIndicator } from 'react-native';
+import { ScrollView, View, TouchableOpacity, StyleSheet, RefreshControl } from 'react-native';
 import { DrawerActions, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import {
   hrmsApi, Employee, EmployeeLifecycleStatus, LIFECYCLE_LABELS, EMPLOYMENT_TYPE_LABELS, formatHrDate,
 } from '@/services/api/hrms.api';
 import { HrmsStackParamList } from '@/features/hrms/navigation/types';
+import { SkeletonDetail } from '@/components/feedback';
 
 type Nav = NativeStackNavigationProp<HrmsStackParamList>;
 
@@ -128,7 +129,7 @@ export function MyHrProfileScreen() {
       </View>
 
       {isLoading ? (
-        <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
+        <SkeletonDetail sections={3} />
       ) : isError || !employee ? (
         <View style={styles.center}>
           <AppText style={styles.emptyText} color={theme.colors.textMuted}>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { NavigationProp } from '@react-navigation/native';
 import {
@@ -20,6 +20,7 @@ import { useTheme } from '@/design-system';
 import { AppText } from '@/components/common/AppText';
 import { ActivityItem, ActivityKind, PEOPLE_KEYS, peopleApi, timeAgo } from '@/services/api/people.api';
 import { AppDrawerParamList } from '@/app/navigation/types';
+import { SkeletonSection } from '@/components/feedback';
 
 const LOOK: Record<ActivityKind, { Icon: React.ComponentType<{ size?: number; color?: string }>; color: string }> = {
   CLOCK_IN: { Icon: LogIn, color: '#10B981' },
@@ -59,7 +60,7 @@ export function RecentActivityCard({ onOpen }: { onOpen: (item: ActivityItem) =>
       <AppText style={styles.title} color={theme.colors.text}>Recent activity</AppText>
       <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
         {feed.isLoading ? (
-          <ActivityIndicator color={theme.colors.primary} style={styles.loader} />
+          <SkeletonSection rows={4} style={styles.loader} />
         ) : items.length === 0 ? (
           <AppText style={styles.empty} color={theme.colors.textMuted}>Nothing yet in the last 30 days.</AppText>
         ) : (

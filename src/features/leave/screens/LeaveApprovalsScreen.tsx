@@ -11,6 +11,7 @@ import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { TypeDot, statusLine } from '@/features/leave/components/LeaveBits';
 import { toast } from '@/components/feedback/Toast';
 import { ExpandableText } from '@/components/common/ExpandableText';
+import { SkeletonList } from '@/components/feedback';
 
 type Row = { kind: 'leave'; item: LeaveInboxItem } | { kind: 'compoff'; item: CompOffClaim };
 
@@ -52,7 +53,7 @@ export function LeaveApprovalsScreen() {
     <Screen edges={['left', 'right']}>
       <StackHeader title="Leave approvals" />
       {inbox.isLoading ? (
-        <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
+        <SkeletonList count={5} lines={3} style={styles.list} />
       ) : (
         <FlatList showsVerticalScrollIndicator={false}
           data={rows}

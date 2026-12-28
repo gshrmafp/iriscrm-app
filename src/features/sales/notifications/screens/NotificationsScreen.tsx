@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/feedback/EmptyState';
 import { Loader } from '@/components/feedback/Loader';
 import { SalesStackParamList } from '@/features/sales/navigation/types';
 import { notificationsApi, AppNotification, NotificationType, notificationTarget } from '@/services/api/notifications.api';
+import { SkeletonList } from '@/components/feedback';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
@@ -138,13 +139,14 @@ export function NotificationsScreen() {
                 <AppText style={{ fontSize: 12, fontFamily: 'Inter-SemiBold', color: theme.colors.primary }}>Mark all read</AppText>
               </TouchableOpacity>
             </View>
-            {isLoading && <Loader />}
             {isError && <EmptyState title="Could not load notifications" message="Pull to refresh" action={{ label: 'Retry', onPress: refetch }} />}
           </View>
         }
         contentContainerStyle={styles.list}
         ListEmptyComponent={
-          !isLoading && !isError ? (
+          isLoading ? (
+            <SkeletonList count={7} trailing={false} />
+          ) : !isError ? (
             <EmptyState title="No notifications" message="You're all caught up" />
           ) : undefined
         }

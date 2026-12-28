@@ -11,6 +11,7 @@ import { CompOffEligibleDay, LEAVE_KEYS, daysWord, leaveApi, prettyDate } from '
 import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { StatusPill } from '@/features/leave/components/LeaveBits';
 import { toast } from '@/components/feedback/Toast';
+import { SkeletonList } from '@/components/feedback';
 
 export function CompOffScreen() {
   const theme = useTheme();
@@ -33,7 +34,7 @@ export function CompOffScreen() {
     <Screen edges={['left', 'right']}>
       <StackHeader title="Comp-off" />
       {data.isLoading || !data.data ? (
-        <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
+        <SkeletonList count={4} avatar="square" style={styles.scroll} />
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <AppText style={styles.section} color={theme.colors.text}>Off days you worked</AppText>

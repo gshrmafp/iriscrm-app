@@ -11,6 +11,7 @@ import { Loader } from '@/components/feedback/Loader';
 import { EmptyState } from '@/components/feedback/EmptyState';
 import { SalesStackParamList } from '@/features/sales/navigation/types';
 import { customersApi } from '@/services/api/customers.api';
+import { SkeletonDetail } from '@/components/feedback';
 
 type RouteProps = RouteProp<SalesStackParamList, 'CustomerDetail'>;
 
@@ -34,7 +35,7 @@ export function CustomerDetailScreen() {
     return (
       <Screen edges={['left', 'right', 'bottom']}>
         <AppHeader title="Customer" showBack />
-        <Loader />
+        <SkeletonDetail sections={2} />
       </Screen>
     );
   }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Users } from 'lucide-react-native';
@@ -10,6 +10,7 @@ import { PEOPLE_KEYS, Teammate, peopleApi, rangeLabel } from '@/services/api/peo
 import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { Avatar, PersonRow, StatusTag } from '@/features/home/components/PeopleBits';
 import { HomeStackParamList } from '@/features/home/navigation/types';
+import { SkeletonList } from '@/components/feedback';
 
 type Filter = 'all' | 'late' | 'onTime' | 'remote';
 const FILTERS: { key: Filter; label: string }[] = [
@@ -48,7 +49,7 @@ export function MyTeamScreen() {
     <Screen edges={['left', 'right']}>
       <StackHeader title="My Team" />
       {team.isLoading ? (
-        <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
+        <SkeletonList count={6} trailing={false} style={styles.scroll} />
       ) : team.isError || !t ? (
         <View style={styles.center}>
           <AppText style={styles.muted} color={theme.colors.textMuted}>Your team isn&apos;t set up yet. Ask HR to add your reporting manager.</AppText>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,6 +13,7 @@ import { LEAVE_KEYS, LeaveRequest, dateOf, formatDays, isPending, leaveApi } fro
 import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuButton';
 import { RequestRow } from '@/features/leave/components/LeaveBits';
 import { LeaveStackParamList } from '@/features/leave/navigation/types';
+import { SkeletonBox, SkeletonList } from '@/components/feedback';
 
 type Nav = NativeStackNavigationProp<LeaveStackParamList>;
 type Filter = 'ALL' | 'PENDING' | 'APPROVED';
@@ -61,7 +62,14 @@ export function LeaveHomeScreen() {
         <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
           <AppText style={styles.cardLabel} color={theme.colors.textMuted}>LEAVE BALANCE · {year}</AppText>
           {balances.isLoading ? (
-            <ActivityIndicator color={theme.colors.primary} style={styles.loader} />
+            <View style={styles.grid}>
+              {[0, 1, 2, 3].map(i => (
+                <View key={i} style={styles.cell}>
+                  <SkeletonBox width="70%" height={20} borderRadius={6} />
+                  <SkeletonBox width="55%" height={9} borderRadius={4} style={styles.skelSub} />
+                </View>
+              ))}
+            </View>
           ) : (
             <View style={styles.grid}>
               {tracked.map(b => (
@@ -128,7 +136,7 @@ export function LeaveHomeScreen() {
           ))}
         </View>
         {requests.isLoading ? (
-          <ActivityIndicator color={theme.colors.primary} />
+          <SkeletonList count={3} avatar="square" />
         ) : list.length === 0 ? (
           <AppText style={styles.empty} color={theme.colors.textMuted}>{filter === 'ALL' ? 'No leave requests this year.' : `No ${filter === 'PENDING' ? 'pending' : 'approved'} requests.`}</AppText>
         ) : (
@@ -163,6 +171,7 @@ const styles = StyleSheet.create({
   cardLabel: { fontSize: 10, fontFamily: 'Inter-SemiBold', letterSpacing: 0.6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 8 },
   cell: { width: '25%', paddingVertical: 2 },
+  skelSub: { marginTop: 6 },
   cellHead: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: { width: 7, height: 7, borderRadius: 4 },
   cellCode: { fontSize: 11, fontFamily: 'Inter-SemiBold' },

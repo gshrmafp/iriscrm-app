@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
@@ -7,6 +7,7 @@ import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
 import { LEAVE_KEYS, dateOf, isoOf, leaveApi } from '@/services/api/leave.api';
 import { StackHeader } from '@/features/attendance/components/StackHeader';
+import { SkeletonList } from '@/components/feedback';
 
 export function HolidaysScreen() {
   const theme = useTheme();
@@ -26,7 +27,7 @@ export function HolidaysScreen() {
         }
       />
       {holidays.isLoading ? (
-        <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
+        <SkeletonList count={8} avatar="square" trailing={false} gap={6} style={styles.list} />
       ) : (
         <FlatList showsVerticalScrollIndicator={false}
           data={holidays.data ?? []}

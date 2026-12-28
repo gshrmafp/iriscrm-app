@@ -16,6 +16,7 @@ import { AppDrawerParamList } from '@/app/navigation/types';
 import { HomeHeader } from '@/features/home/components/HomeHeader';
 import { Avatar } from '@/features/home/components/PeopleBits';
 import { HomeStackParamList } from '@/features/home/navigation/types';
+import { SkeletonBox } from '@/components/feedback';
 
 // Keka-style Home: quick actions · clock card · off this week · wish them · holidays.
 export function HrHomeScreen() {
@@ -93,9 +94,9 @@ export function HrHomeScreen() {
           </View>
           <View style={styles.flex1}>
             <AppText style={styles.cardTitle} color={theme.colors.text}>Off this week</AppText>
-            <AppText style={styles.cardSub} color={theme.colors.textMuted} numberOfLines={1}>
+            {feed.isLoading ? <SkeletonBox width="70%" height={10} borderRadius={5} style={styles.skelSub} /> : <AppText style={styles.cardSub} color={theme.colors.textMuted} numberOfLines={1}>
               {off.length ? off.map(o => `${o.person.name.split(' ')[0]} (${rangeLabel(o.fromDate, o.toDate)})`).join(', ') : 'Everyone on your team is in this week'}
-            </AppText>
+            </AppText>}
           </View>
           <ChevronRight size={18} color={theme.colors.textMuted} />
         </TouchableOpacity>
@@ -129,9 +130,9 @@ export function HrHomeScreen() {
           </View>
           <View style={styles.flex1}>
             <AppText style={styles.cardTitle} color={theme.colors.text}>Upcoming holidays</AppText>
-            <AppText style={styles.cardSub} color={theme.colors.textMuted} numberOfLines={1}>
+            {feed.isLoading ? <SkeletonBox width="60%" height={10} borderRadius={5} style={styles.skelSub} /> : <AppText style={styles.cardSub} color={theme.colors.textMuted} numberOfLines={1}>
               {next ? `${next.name} · ${dateOf(next.date).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}` : 'Find out what holidays are coming up'}
-            </AppText>
+            </AppText>}
           </View>
           <ChevronRight size={18} color={theme.colors.textMuted} />
         </TouchableOpacity>
@@ -142,6 +143,7 @@ export function HrHomeScreen() {
 }
 
 const styles = StyleSheet.create({
+  skelSub: { marginTop: 6 },
   flex1: { flex: 1 },
   scroll: { padding: 14, gap: 14, paddingBottom: 28 },
   actionsScroll: { marginHorizontal: -14 },

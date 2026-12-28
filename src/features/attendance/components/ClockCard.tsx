@@ -19,6 +19,7 @@ import {
 } from '@/services/api/attendance.api';
 import { useLiveLocation } from '@/features/attendance/hooks/useLiveLocation';
 import { usePunchAction } from '@/features/attendance/hooks/usePunchAction';
+import { SkeletonBox } from '@/components/feedback';
 
 function useNow(ms: number) {
   const [now, setNow] = useState(Date.now());
@@ -71,8 +72,17 @@ export function ClockCard({ onOpen }: { onOpen?: () => void }) {
 
   if (today.isLoading) {
     return (
-      <View style={[styles.card, styles.loading, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
-        <ActivityIndicator color={theme.colors.primary} />
+      <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
+        <SkeletonBox width="55%" height={11} borderRadius={5} />
+        <View style={styles.skelRow}>
+          <SkeletonBox width={44} height={44} borderRadius={22} />
+          <View style={styles.skelCol}>
+            <SkeletonBox width="38%" height={11} borderRadius={5} />
+            <SkeletonBox width="48%" height={20} borderRadius={7} />
+          </View>
+        </View>
+        <SkeletonBox width="78%" height={10} borderRadius={5} />
+        <SkeletonBox width="100%" height={48} borderRadius={12} />
       </View>
     );
   }
@@ -173,7 +183,8 @@ export function ClockCard({ onOpen }: { onOpen?: () => void }) {
 const styles = StyleSheet.create({
   flex1: { flex: 1 },
   card: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 12 },
-  loading: { height: 150, alignItems: 'center', justifyContent: 'center' },
+  skelRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  skelCol: { flex: 1, gap: 7 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   shift: { flex: 1, fontSize: 12, fontFamily: 'Inter-Medium', letterSpacing: 0.2 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },

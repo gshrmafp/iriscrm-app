@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator, BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { getFocusedRouteNameFromRoute, RouteProp } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import { AttendanceNavigator } from '@/features/attendance/navigation/Attendance
 import { LeaveNavigator } from '@/features/leave/navigation/LeaveNavigator';
 import { HrmsNavigator } from '@/features/hrms/navigation/HrmsNavigator';
 import { MainTabParamList } from './types';
+import { SkeletonList } from '@/components/feedback';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -144,7 +145,7 @@ export function MainTabsNavigator() {
   if (permissions.isPending) {
     return (
       <View style={[styles.loading, { backgroundColor: theme.colors.background }]}>
-        <ActivityIndicator color={theme.colors.primary} />
+        <SkeletonList count={5} trailing={false} style={styles.skeleton} />
       </View>
     );
   }
@@ -174,7 +175,8 @@ export function MainTabsNavigator() {
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  loading: { flex: 1 },
+  skeleton: { padding: 16, paddingTop: 72 },
   bar: { flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, paddingHorizontal: 4 },
   item: { flex: 1, alignItems: 'center', gap: 4 },
   iconSlot: { width: 58, height: 30, alignItems: 'center', justifyContent: 'center' },

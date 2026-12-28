@@ -55,6 +55,7 @@ import { useSilentLocationCapture } from '@/hooks/useSilentLocationCapture';
 import { FollowUpModal, MeetingModal } from '@/features/sales/leads/components/FollowUpMeetingModals';
 import { LoggedFollowUpCard, LoggedMeetingCard } from '@/features/sales/leads/components/LoggedActivityCards';
 import { toast } from '@/components/feedback/Toast';
+import { SkeletonDetail } from '@/components/feedback';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
@@ -497,9 +498,7 @@ export function LeadCreateScreen() {
   if (resumeLeadId && resumeLoading) {
     return (
       <Screen edges={['left', 'right', 'bottom']}>
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-          <ActivityIndicator size="large" color={theme.colors.primary} />
-        </View>
+        <SkeletonDetail avatar={false} sections={2} />
       </Screen>
     );
   }

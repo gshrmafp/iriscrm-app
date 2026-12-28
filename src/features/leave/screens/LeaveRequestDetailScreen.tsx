@@ -14,6 +14,7 @@ import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { LeaveTimeline, StatusPill, TypeDot } from '@/features/leave/components/LeaveBits';
 import { LeaveStackParamList } from '@/features/leave/navigation/types';
 import { toast } from '@/components/feedback/Toast';
+import { SkeletonDetail } from '@/components/feedback';
 
 export function LeaveRequestDetailScreen() {
   const theme = useTheme();
@@ -40,7 +41,7 @@ export function LeaveRequestDetailScreen() {
     <Screen edges={['left', 'right']}>
       <StackHeader title="Leave request" />
       {!r ? (
-        <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
+        <SkeletonDetail avatar={false} sections={1} />
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 100 }]}>
           <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>

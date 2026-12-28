@@ -29,6 +29,7 @@ import { FollowUpModal, MeetingModal } from '@/features/sales/leads/components/F
 import { LoggedFollowUpCard, LoggedMeetingCard } from '@/features/sales/leads/components/LoggedActivityCards';
 import { WinPurchaseOrderForm } from '@/features/sales/opportunities/components/WinPurchaseOrderForm';
 import { toast } from '@/components/feedback/Toast';
+import { SkeletonDetail } from '@/components/feedback';
 
 type RouteProps = RouteProp<SalesStackParamList, 'LeadDetail'>;
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
@@ -306,7 +307,7 @@ export function LeadDetailScreen() {
     onError: () => toast.error('Could not save meeting.'),
   });
 
-  if (isLoading) return <Screen edges={['left', 'right', 'bottom']}><Loader /></Screen>;
+  if (isLoading) return <Screen edges={['left', 'right', 'bottom']}><SkeletonDetail sections={2} /></Screen>;
   if (isError || !data) {
     return (
       <Screen edges={['left', 'right', 'bottom']}>

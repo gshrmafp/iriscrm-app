@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback } from 'react';
 import {
-  ScrollView, View, StyleSheet, RefreshControl, TouchableOpacity, Animated as RNAnimated,
+  ScrollView, View, StyleSheet, RefreshControl, TouchableOpacity, type DimensionValue, type StyleProp, type ViewStyle,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
@@ -12,6 +12,7 @@ import {
   ChevronRight, CheckCircle2,
 } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
+import { SkeletonBox } from '@/components/feedback';
 import { Screen } from '@/components/common/Screen';
 import { AppText } from '@/components/common/AppText';
 import { NotificationBell } from '@/components/common/NotificationBell';
@@ -117,29 +118,9 @@ function timeAgo(dateStr: string): string {
 
 /* ── Skeleton ─────────────────────────────────────────────────────── */
 
-function useShimmer() {
-  const anim = useRef(new RNAnimated.Value(0.35)).current;
-  useEffect(() => {
-    const loop = RNAnimated.loop(
-      RNAnimated.sequence([
-        RNAnimated.timing(anim, { toValue: 1, duration: 800, useNativeDriver: true }),
-        RNAnimated.timing(anim, { toValue: 0.35, duration: 800, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [anim]);
-  return anim;
-}
-
-function Bone({ width, height, radius = 6, style }: { width: number | string; height: number; radius?: number; style?: any }) {
-  const theme = useTheme();
-  const opacity = useShimmer();
-  return (
-    <RNAnimated.View
-      style={[{ width: width as any, height, borderRadius: radius, backgroundColor: theme.colors.border, opacity }, style]}
-    />
-  );
+// Shared shimmer block (components/feedback) — same sweep as every other screen.
+function Bone({ width, height, radius = 6, style }: { width: DimensionValue; height: number; radius?: number; style?: StyleProp<ViewStyle> }) {
+  return <SkeletonBox width={width} height={height} borderRadius={radius} style={style} />;
 }
 
 function SkeletonScreen() {

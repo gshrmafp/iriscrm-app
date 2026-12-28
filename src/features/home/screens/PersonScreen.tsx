@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { RouteProp, useRoute } from '@react-navigation/native';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, Mail, MapPin, UserRound } from 'lucide-react-native';
@@ -11,6 +11,7 @@ import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { Avatar } from '@/features/home/components/PeopleBits';
 import { rememberPerson } from '@/features/home/recentPeople';
 import { HomeStackParamList } from '@/features/home/navigation/types';
+import { SkeletonDetail } from '@/components/feedback';
 
 // A colleague's work profile (no personal data).
 export function PersonScreen() {
@@ -35,9 +36,13 @@ export function PersonScreen() {
     <Screen edges={['left', 'right']}>
       <StackHeader title="Profile" />
       {!p ? (
-        <View style={styles.center}>
-          {person.isError ? <AppText color={theme.colors.textMuted}>This colleague isn&apos;t available.</AppText> : <ActivityIndicator color={theme.colors.primary} />}
-        </View>
+        person.isError ? (
+          <View style={styles.center}>
+            <AppText color={theme.colors.textMuted}>This colleague isn&apos;t available.</AppText>
+          </View>
+        ) : (
+          <SkeletonDetail sections={2} />
+        )
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           <View style={styles.hero}>

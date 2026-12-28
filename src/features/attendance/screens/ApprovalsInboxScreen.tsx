@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Alert, FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTheme } from '@/design-system';
 import { Screen } from '@/components/common/Screen';
@@ -9,6 +9,7 @@ import { apiErrorMessage } from '@/services/api/hrms.api';
 import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { dayLabel } from './MyRegularizationsScreen';
 import { toast } from '@/components/feedback/Toast';
+import { SkeletonList } from '@/components/feedback';
 
 export function ApprovalsInboxScreen() {
   const theme = useTheme();
@@ -27,7 +28,7 @@ export function ApprovalsInboxScreen() {
     <Screen edges={['left', 'right']}>
       <StackHeader title="Approvals" />
       {inbox.isLoading ? (
-        <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
+        <SkeletonList count={5} avatar lines={3} style={styles.list} />
       ) : (
         <FlatList showsVerticalScrollIndicator={false}
           data={inbox.data ?? []}

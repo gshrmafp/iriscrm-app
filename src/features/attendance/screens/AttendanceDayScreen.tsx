@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { DayLogCard } from '@/features/attendance/components/DayLogCard';
 import { AttendanceStackParamList } from '@/features/attendance/navigation/types';
 import { longDate, shiftLineFor } from './AttendanceLogsScreen';
+import { SkeletonDetail } from '@/components/feedback';
 
 type Nav = NativeStackNavigationProp<AttendanceStackParamList>;
 
@@ -32,7 +33,7 @@ export function AttendanceDayScreen() {
     <Screen edges={['left', 'right']}>
       <StackHeader title={isToday ? 'Attendance - Today' : 'Attendance'} />
       {month.isLoading || punches.isLoading ? (
-        <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
+        <SkeletonDetail avatar={false} sections={2} />
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 96 }]}>
           <AppText style={styles.date} color={theme.colors.text}>{longDate(date)}</AppText>

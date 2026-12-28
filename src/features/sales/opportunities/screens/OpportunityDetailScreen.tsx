@@ -18,6 +18,7 @@ import {
 } from '@/services/api/opportunities.api';
 import { WinPurchaseOrderForm } from '@/features/sales/opportunities/components/WinPurchaseOrderForm';
 import { toast } from '@/components/feedback/Toast';
+import { SkeletonDetail } from '@/components/feedback';
 
 type RouteProps = RouteProp<SalesStackParamList, 'OpportunityDetail'>;
 
@@ -98,7 +99,7 @@ export function OpportunityDetailScreen() {
     ]);
   };
 
-  if (isLoading) return <Screen edges={['left', 'right', 'bottom']}><Loader /></Screen>;
+  if (isLoading) return <Screen edges={['left', 'right', 'bottom']}><SkeletonDetail avatar={false} sections={2} /></Screen>;
   if (isError || !data) {
     return (
       <Screen edges={['left', 'right', 'bottom']}>

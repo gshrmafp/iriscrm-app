@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,6 +14,7 @@ import { hrmsApi } from '@/services/api/hrms.api';
 import { DayLogCard } from '@/features/attendance/components/DayLogCard';
 import { DrawerMenuButton } from '@/features/attendance/components/DrawerMenuButton';
 import { AttendanceStackParamList } from '@/features/attendance/navigation/types';
+import { SkeletonBox, SkeletonFields } from '@/components/feedback';
 
 type Nav = NativeStackNavigationProp<AttendanceStackParamList>;
 
@@ -82,7 +83,10 @@ export function AttendanceHomeScreen() {
         </TouchableOpacity>
 
         {today.isLoading ? (
-          <ActivityIndicator color={theme.colors.primary} style={styles.loader} />
+          <>
+            <SkeletonBox width="55%" height={14} borderRadius={6} style={styles.loader} />
+            <SkeletonFields rows={3} />
+          </>
         ) : data ? (
           <>
             <AppText style={styles.section} color={theme.colors.text}>

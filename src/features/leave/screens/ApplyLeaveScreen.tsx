@@ -21,6 +21,7 @@ import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { LeaveStackParamList } from '@/features/leave/navigation/types';
 import { toast } from '@/components/feedback/Toast';
 import { MESSAGES } from '@/utils/validation/patterns';
+import { SkeletonBox } from '@/components/feedback';
 
 type Nav = NativeStackNavigationProp<LeaveStackParamList>;
 type Route = RouteProp<LeaveStackParamList, 'ApplyLeave'>;
@@ -204,7 +205,10 @@ export function ApplyLeaveScreen() {
             accessibilityLabel="Choose leave type"
           >
             {types.isLoading ? (
-              <ActivityIndicator color={theme.colors.primary} />
+              <>
+                <SkeletonBox width={34} height={34} borderRadius={10} />
+                <SkeletonBox width="45%" height={13} borderRadius={6} />
+              </>
             ) : type ? (
               <>
                 <View style={[styles.typeIcon, { backgroundColor: `${type.color}1F` }]}>

@@ -12,6 +12,7 @@ import { PEOPLE_KEYS, peopleApi } from '@/services/api/people.api';
 import { Avatar, PersonRow } from '@/features/home/components/PeopleBits';
 import { clearRecentPeople, loadRecentPeople } from '@/features/home/recentPeople';
 import { HomeStackParamList } from '@/features/home/navigation/types';
+import { SkeletonSection } from '@/components/feedback';
 
 type Nav = NativeStackNavigationProp<HomeStackParamList>;
 type Option = { id: string; name: string };
@@ -149,7 +150,7 @@ export function PeopleSearchScreen() {
         onEndReached={() => results.hasNextPage && !results.isFetchingNextPage && results.fetchNextPage()}
         renderItem={({ item, index }) => <PersonRow person={item} divider={index < people.length - 1} onPress={() => navigation.navigate('Person', { userId: item.userId })} />}
         ListEmptyComponent={
-          results.isLoading ? <ActivityIndicator color={theme.colors.primary} style={styles.loader} /> : <AppText style={styles.empty} color={theme.colors.textMuted}>No colleagues match.</AppText>
+          results.isLoading ? <SkeletonSection rows={7} style={{ paddingHorizontal: 16, paddingTop: 12 }} /> : <AppText style={styles.empty} color={theme.colors.textMuted}>No colleagues match.</AppText>
         }
         ListFooterComponent={results.isFetchingNextPage ? <ActivityIndicator color={theme.colors.primary} style={styles.loader} /> : undefined}
       />

@@ -1,11 +1,12 @@
 import React from 'react';
-import { ActivityIndicator, Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Globe, Monitor, Smartphone } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
 import { AppText } from '@/components/common/AppText';
 import { toast } from '@/components/feedback/Toast';
 import { SESSION_KEYS, sessionsApi, UserSession } from '@/services/api/sessions.api';
+import { SkeletonSection } from '@/components/feedback';
 
 function ago(iso: string): string {
   const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
@@ -53,7 +54,7 @@ export function MyDevicesCard() {
   return (
     <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
       {isLoading ? (
-        <View style={styles.center}><ActivityIndicator color={theme.colors.textMuted} /></View>
+        <SkeletonSection rows={2} avatar style={styles.skeleton} />
       ) : isError ? (
         <AppText style={styles.empty} color={theme.colors.textMuted}>Couldn't load your devices.</AppText>
       ) : active.length === 0 ? (
@@ -100,6 +101,7 @@ export function MyDevicesCard() {
 }
 
 const styles = StyleSheet.create({
+  skeleton: { paddingVertical: 12 },
   card: { marginHorizontal: 16, borderRadius: 16, borderWidth: 1, overflow: 'hidden', marginBottom: 20 },
   center: { paddingVertical: 20, alignItems: 'center' },
   empty: { fontSize: 13, fontFamily: 'Inter-Regular', padding: 16 },

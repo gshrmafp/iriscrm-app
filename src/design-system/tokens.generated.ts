@@ -5,6 +5,8 @@ export interface SemanticColors {
   surface: string;
   surfaceMuted: string;
   surfaceHover: string;
+  skeleton: string;
+  skeletonHighlight: string;
   overlay: string;
   text: string;
   textSecondary: string;
@@ -70,6 +72,8 @@ export const lightColors: SemanticColors = {
   surface: '#FFFFFF',
   surfaceMuted: '#F2F4F7',
   surfaceHover: '#F9FAFB',
+  skeleton: '#EBEEF2',
+  skeletonHighlight: '#F7F8FA',
   overlay: 'rgba(16,24,40,0.48)',
   text: '#101828',
   textSecondary: '#475467',
@@ -135,6 +139,8 @@ export const darkColors: SemanticColors = {
   surface: '#141B2E',
   surfaceMuted: '#1C2539',
   surfaceHover: '#1A2234',
+  skeleton: '#1C2539',
+  skeletonHighlight: '#263150',
   overlay: 'rgba(0,0,0,0.6)',
   text: '#E7EAF0',
   textSecondary: '#A9B1C2',

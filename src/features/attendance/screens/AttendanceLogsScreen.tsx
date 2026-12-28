@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useQuery } from '@tanstack/react-query';
@@ -22,6 +22,7 @@ import {
 import { StackHeader } from '@/features/attendance/components/StackHeader';
 import { badgeColors } from '@/features/attendance/components/ClockCard';
 import { AttendanceStackParamList } from '@/features/attendance/navigation/types';
+import { SkeletonList } from '@/components/feedback';
 
 type Nav = NativeStackNavigationProp<AttendanceStackParamList>;
 const DAYS = 30;
@@ -69,7 +70,7 @@ export function AttendanceLogsScreen() {
     <Screen edges={['left', 'right']}>
       <StackHeader title="Attendance logs" />
       {loading ? (
-        <View style={styles.center}><ActivityIndicator color={theme.colors.primary} /></View>
+        <SkeletonList count={7} avatar="square" style={styles.list} />
       ) : (
         <FlatList showsVerticalScrollIndicator={false}
           data={dates}

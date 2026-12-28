@@ -1,11 +1,12 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, CalendarCheck, ChevronRight, Mail, Phone } from 'lucide-react-native';
 import { useTheme } from '@/design-system';
 import { AppText } from '@/components/common/AppText';
 import { FollowUp, leadsApi } from '@/services/api/leads.api';
 import { formatFollowUpTime, isDueToday, isOverdue } from '@/utils/date';
+import { SkeletonSection } from '@/components/feedback';
 
 const CHANNEL_ICON: Record<string, React.ComponentType<{ size?: number; color?: string }>> = {
   call: Phone,
@@ -49,7 +50,7 @@ export function FollowUpsCard({ onOpenLead, onViewAll }: { onOpenLead: (leadId: 
       </View>
       <View style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
         {feed.isLoading ? (
-          <ActivityIndicator color={theme.colors.primary} style={styles.loader} />
+          <SkeletonSection rows={3} style={styles.loader} />
         ) : items.length === 0 ? (
           <AppText style={styles.empty} color={theme.colors.textMuted}>No pending follow-ups. You&apos;re all caught up.</AppText>
         ) : (
