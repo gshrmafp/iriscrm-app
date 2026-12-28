@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { shouldRetry } from '@/services/api/client';
 import { ActivityIndicator, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, IdCard, LogIn, LogOut, MapPin, Palmtree } from 'lucide-react-native';
@@ -63,7 +64,7 @@ export function ClockCard({ onOpen }: { onOpen?: () => void }) {
     },
     enabled: !!key,
     staleTime: Infinity,
-    retry: 3,
+    retry: shouldRetry(3), // an empty address retries; a 429 doesn't
     retryDelay: attempt => 2000 * (attempt + 1),
   });
   const match = useMemo(() => (data && fix ? nearestFence(fix, data.fences) : null), [data, fix]);

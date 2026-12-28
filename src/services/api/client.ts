@@ -45,6 +45,11 @@ apiClient.interceptors.response.use(
   async error => {
     const original = error.config;
     const isAuthEndpoint = (original?.url as string | undefined)?.includes('/auth/');
+    // Rate limited: one toast, stay signed in. Sign-in shows its own message inline.
+    if (error.response?.status === 429) {
+      if (!(original?.url as string | undefined)?.includes('/auth/login')) notifyRateLimited(error.response?.headers?.['retry-after']);
+      return Promise.reject(error);
+    }
     if (error.response?.status === 401 && !original._retry && !isAuthEndpoint) {
       if (isRefreshing) {
         return new Promise(resolve => {
@@ -72,6 +77,11 @@ apiClient.interceptors.response.use(
         original.headers.Authorization = `Bearer ${accessToken}`;
         return apiClient(original);
       } catch (refreshError) {
+        // A rate-limited refresh is temporary: keep the session, fail just this request.
+        if ((refreshError as { response?: { status?: number } })?.response?.status === 429) {
+          notifyRateLimited();
+          return Promise.reject(error);
+        }
         await clearTokens();
         const { store } = await import('@/app/store');
         const { logout } = await import('@/app/store/slices/authSlice');
@@ -93,6 +103,26 @@ apiClient.interceptors.response.use(
     return Promise.reject(error);
   },
 );
+
+let lastRateLimitToast = 0;
+function notifyRateLimited(retryAfterHeader?: string) {
+  if (Date.now() - lastRateLimitToast < 10_000) return;
+  lastRateLimitToast = Date.now();
+  const s = Number(retryAfterHeader);
+  // Lazy import: the toast module pulls in UI code the API layer shouldn't load eagerly.
+  import('@/components/feedback/Toast').then(({ toast }) =>
+    toast.warning('Too many requests', s > 0 ? `Please wait ${s} second${s === 1 ? '' : 's'} and try again.` : 'Please wait a moment and try again.'),
+  );
+}
+
+/** React Query retry rule: never retry 4xx (incl. 429); retry network/5xx up to `max` times. */
+export function shouldRetry(max: number) {
+  return (failureCount: number, error: unknown) => {
+    const status = (error as { response?: { status?: number } })?.response?.status;
+    if (status && status < 500) return false;
+    return failureCount < max;
+  };
+}
 
 // Multipart upload (e.g. attendance selfies). Drops the default JSON
 // Content-Type so the boundary is set automatically, and allows longer for

@@ -7,11 +7,12 @@ import { StyleSheet, AppState, type AppStateStatus } from 'react-native';
 import { store } from '@/app/store';
 import { ThemeProvider } from '@/design-system';
 import { ToastHost } from '@/components/feedback/Toast';
+import { shouldRetry } from '@/services/api/client';
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 2,
+      retry: shouldRetry(2),
       staleTime: 30 * 1000,
     },
   },
