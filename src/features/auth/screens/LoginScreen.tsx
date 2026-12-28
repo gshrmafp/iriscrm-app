@@ -21,7 +21,8 @@ import { useTheme } from '@/design-system';
 import { AppText } from '@/components/common/AppText';
 import { AppInput } from '@/components/forms/AppInput';
 import { AppButton } from '@/components/common/AppButton';
-import { useAppDispatch } from '@/app/store/hooks';
+import { useAppDispatch, useAppSelector } from '@/app/store/hooks';
+import { getLoginDevice } from '@/utils/device';
 import { setSession, AuthUser } from '@/app/store/slices/authSlice';
 import { storeTokens } from '@/services/storage/secureStorage';
 import { setPreference } from '@/services/storage/preferences';
@@ -84,6 +85,7 @@ export function LoginScreen() {
     return () => clearTimeout(t);
   }, [step]);
   const [apiError, setApiError] = useState<string | null>(null);
+  const signedOutRemotely = useAppSelector(s => s.auth.logoutReason === 'signed-out-remotely');
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -128,7 +130,7 @@ export function LoginScreen() {
   const onSubmit = async (data: FormData) => {
     setApiError(null);
     try {
-      const res = await apiClient.post('/auth/login', data);
+      const res = await apiClient.post('/auth/login', { ...data, device: await getLoginDevice() });
 
       const d: Record<string, any> = res.data ?? {};
       const accessToken: string | undefined =
@@ -189,6 +191,15 @@ export function LoginScreen() {
             <AppText variant="bodyMd" color={theme.colors.textSecondary} style={styles.subtitle}>
               Enter your work email to continue
             </AppText>
+
+            {signedOutRemotely ? (
+              <View style={[styles.noticeBox, { backgroundColor: theme.colors.surfaceAlt, borderRadius: theme.radii.sm }]}>
+                <CircleAlert size={16} color={theme.colors.textSecondary} />
+                <AppText variant="bodySm" color={theme.colors.textSecondary} style={styles.flex}>
+                  You were signed out of this device by an administrator or from another device. Sign in again to continue.
+                </AppText>
+              </View>
+            ) : null}
 
             <Controller
               control={control}
@@ -332,6 +343,7 @@ const styles = StyleSheet.create({
   avatar: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: 13, fontFamily: 'Inter-Bold' },
   errorBox: { padding: 12, marginTop: 4, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  noticeBox: { padding: 12, marginBottom: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   footer: { paddingHorizontal: 24, paddingTop: 12 },
   copyright: { marginTop: 12 },
 });

@@ -1,4 +1,5 @@
 import React from 'react';
+import { endServerSession } from '@/services/api/sessions.api';
 import { ScrollView, View, TouchableOpacity, StyleSheet, Alert } from 'react-native';
 import { NavigationProp, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -21,6 +22,7 @@ import { SalesStackParamList } from '@/features/sales/navigation/types';
 import { AppDrawerParamList } from '@/app/navigation/types';
 import { openActivity, RecentActivityCard } from '@/features/home/components/RecentActivityCard';
 import { toast } from '@/components/feedback/Toast';
+import { MyDevicesCard } from '@/features/profile/components/MyDevicesCard';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
@@ -110,6 +112,7 @@ export function ProfileScreen() {
         text: 'Sign Out',
         style: 'destructive',
         onPress: async () => {
+          await endServerSession();
           await clearTokens();
           dispatch(logout('user'));
         },
@@ -251,6 +254,10 @@ export function ProfileScreen() {
             onPress={() => navigation.navigate('PrivacySecurity')}
           />
         </MenuCard>
+
+        {/* Devices this account is signed in on (login tracking). */}
+        <SectionHeader title="Where you're signed in" />
+        <MyDevicesCard />
 
         {/* Workspace section */}
         <SectionHeader title="Workspace" />

@@ -64,16 +64,20 @@ apiClient.interceptors.response.use(
         const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
           refreshToken: tokens.refreshToken,
         });
-        const { accessToken } = unwrapEnvelope(response.data) as { accessToken: string };
-        await storeTokens({ accessToken, refreshToken: tokens.refreshToken });
+        const refreshed = unwrapEnvelope(response.data) as { accessToken: string; refreshToken?: string };
+        const { accessToken } = refreshed;
+        // A login from before session tracking gets a new refresh token once — keep it.
+        await storeTokens({ accessToken, refreshToken: refreshed.refreshToken ?? tokens.refreshToken });
         onRefreshed(accessToken);
         original.headers.Authorization = `Bearer ${accessToken}`;
         return apiClient(original);
-      } catch {
+      } catch (refreshError) {
         await clearTokens();
         const { store } = await import('@/app/store');
         const { logout } = await import('@/app/store/slices/authSlice');
-        store.dispatch(logout('session-expired'));
+        // SESSION_ENDED: an admin (or the user, from another device) signed this phone out.
+        const code = (refreshError as { response?: { data?: { error?: { code?: string } } } })?.response?.data?.error?.code;
+        store.dispatch(logout(code === 'SESSION_ENDED' ? 'signed-out-remotely' : 'session-expired'));
         return Promise.reject(error);
       } finally {
         isRefreshing = false;

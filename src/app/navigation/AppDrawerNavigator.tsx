@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { endServerSession } from '@/services/api/sessions.api';
 import { View, TouchableOpacity, StyleSheet, ScrollView, Image } from 'react-native';
 import { createDrawerNavigator, DrawerContentComponentProps } from '@react-navigation/drawer';
 import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
@@ -184,6 +185,7 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
   const roleLabel = ROLE_LABELS[user?.role ?? ''] ?? user?.role ?? 'Sales Rep';
 
   const handleLogout = async () => {
+    await endServerSession();
     await clearTokens();
     dispatch(logout('user'));
   };

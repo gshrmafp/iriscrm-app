@@ -11,7 +11,7 @@ export interface AuthUser {
 }
 
 export type AuthStatus = 'checking' | 'authenticated' | 'unauthenticated' | 'region-inactive';
-export type LogoutReason = 'user' | 'inactive' | 'session-expired';
+export type LogoutReason = 'user' | 'inactive' | 'session-expired' | 'signed-out-remotely';
 
 interface AuthState {
   status: AuthStatus;
