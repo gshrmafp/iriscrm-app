@@ -15,6 +15,8 @@ import { LeaveNavigator } from '@/features/leave/navigation/LeaveNavigator';
 import { HrmsNavigator } from '@/features/hrms/navigation/HrmsNavigator';
 import { MainTabParamList } from './types';
 import { SkeletonList } from '@/components/feedback';
+import { useAppSelector } from '@/app/store/hooks';
+import { isSalesRole } from '@/utils/roles';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -139,6 +141,7 @@ function Footer({ state, navigation, descriptors }: BottomTabBarProps) {
 // person sees only the sections their permissions allow.
 export function MainTabsNavigator() {
   const theme = useTheme();
+  const role = useAppSelector(st => st.auth.user?.role);
   const permissions = useQuery({ queryKey: ['auth', 'my-permissions'], queryFn: () => hrmsApi.myPermissions().then(r => r.data), staleTime: 300000 });
   // Wait for permissions before building the tabs: building a provisional set
   // and swapping it later remounted every screen right after login.
@@ -150,8 +153,10 @@ export function MainTabsNavigator() {
     );
   }
   const allowed = permissions.data;
-  // If permissions couldn't load, fall back to Home and Sales.
-  const tabs = TABS.filter(t => (allowed ? allowed.includes(t.requires) : t.name === 'HomeStack' || t.name === 'SalesStack'));
+  // If permissions couldn't load, fall back to Home (plus Sales for sales roles).
+  const tabs = TABS.filter(t =>
+    allowed ? allowed.includes(t.requires) : t.name === 'HomeStack' || (t.name === 'SalesStack' && isSalesRole(role)),
+  );
   const visible = tabs.length ? tabs : TABS.slice(0, 1);
   return (
     <Tab.Navigator

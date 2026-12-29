@@ -18,6 +18,7 @@ import { logout } from '@/app/store/slices/authSlice';
 import { clearTokens } from '@/services/storage/secureStorage';
 import { usePostLoginPermissions } from '@/hooks/usePostLoginPermissions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ROLE_LABELS, isSalesRole } from '@/utils/roles';
 
 const Drawer = createDrawerNavigator<AppDrawerParamList>();
 
@@ -122,14 +123,6 @@ const DRAWER_SECTIONS: DrawerSection[] = [
   },
 ];
 
-const ROLE_LABELS: Record<string, string> = {
-  SUPER_ADMIN: 'Super Admin',
-  REGIONAL_ADMIN: 'Regional Admin',
-  SALES_MANAGER: 'Sales Manager',
-  SALES_EXECUTIVE: 'Sales Executive',
-  AUDITOR: 'Auditor',
-  HR_ADMIN: 'HR Admin',
-};
 
 // Effective permission keys for the signed-in user; drives which modules
 // appear in the drawer. Shared cache key so every consumer reuses one fetch.
@@ -161,8 +154,9 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
   const user = useAppSelector(s => s.auth.user);
   const permissions = useMyPermissions();
 
-  // Until permissions load, show only items that don't need one plus Sales
-  // (the long-standing default) so the drawer doesn't flicker for sales users.
+  // Until permissions load, show only items that don't need one plus Sales for
+  // sales roles, so the drawer doesn't flicker (HR, site team, coordinators and
+  // accounts never see Sales flash in).
   const sections = useMemo(
     () =>
       DRAWER_SECTIONS.map(section => ({
@@ -172,10 +166,10 @@ function CustomDrawerContent(props: DrawerContentComponentProps) {
             ? true
             : permissions
             ? permissions.includes(item.requires)
-            : item.name === 'SalesStack',
+            : item.name === 'SalesStack' && isSalesRole(user?.role),
         ),
       })).filter(section => section.items.length > 0),
-    [permissions],
+    [permissions, user?.role],
   );
 
   const initials = user?.name

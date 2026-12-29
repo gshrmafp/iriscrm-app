@@ -23,17 +23,10 @@ import { AppDrawerParamList } from '@/app/navigation/types';
 import { openActivity, RecentActivityCard } from '@/features/home/components/RecentActivityCard';
 import { toast } from '@/components/feedback/Toast';
 import { MyDevicesCard } from '@/features/profile/components/MyDevicesCard';
+import { ROLE_LABELS } from '@/utils/roles';
 
 type Nav = NativeStackNavigationProp<SalesStackParamList>;
 
-const ROLE_LABELS: Record<string, string> = {
-  SUPER_ADMIN: 'Super Admin',
-  REGIONAL_ADMIN: 'Regional Admin',
-  SALES_MANAGER: 'Sales Manager',
-  SALES_EXECUTIVE: 'Sales Executive',
-  AUDITOR: 'Auditor',
-  HR_ADMIN: 'HR Admin',
-};
 
 const AVATAR_COLORS = ['#3B4ECC', '#7C3AED', '#059669', '#B45309', '#DC2626', '#0891B2'];
 

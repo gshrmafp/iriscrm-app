@@ -1,3 +1,4 @@
+import { ROLE_LABELS } from '@/utils/roles';
 import { apiClient } from './client';
 import type { Holiday } from './leave.api';
 
@@ -103,14 +104,7 @@ export const PEOPLE_KEYS = {
   regions: ['hrms', 'people', 'regions'] as const,
 };
 
-export const ROLE_LABEL: Record<string, string> = {
-  SUPER_ADMIN: 'Super Admin',
-  REGIONAL_ADMIN: 'Regional Admin',
-  SALES_MANAGER: 'Sales Manager',
-  SALES_EXECUTIVE: 'Sales Executive',
-  AUDITOR: 'Auditor',
-  HR_ADMIN: 'HR Admin',
-};
+export const ROLE_LABEL = ROLE_LABELS;
 export const titleOf = (p: Pick<Person, 'designation' | 'role'>) => p.designation ?? ROLE_LABEL[p.role] ?? p.role;
 
 const fmtDay = (iso: string) => {

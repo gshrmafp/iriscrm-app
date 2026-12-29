@@ -17,15 +17,8 @@ import { toast } from '@/components/feedback/Toast';
 import { collectServerErrors } from '@/utils/validation/server-errors';
 import { inputPropsFor, sanitizeInput } from '@/utils/validation/input-props';
 import { MESSAGES, isEmail, isPersonName } from '@/utils/validation/patterns';
+import { ROLE_LABELS } from '@/utils/roles';
 
-const ROLE_LABELS: Record<string, string> = {
-  SUPER_ADMIN: 'Super Admin',
-  REGIONAL_ADMIN: 'Regional Admin',
-  SALES_MANAGER: 'Sales Manager',
-  SALES_EXECUTIVE: 'Sales Executive',
-  AUDITOR: 'Auditor',
-  HR_ADMIN: 'HR Admin',
-};
 
 const AVATAR_COLORS = ['#3B4ECC', '#7C3AED', '#059669', '#B45309', '#DC2626', '#0891B2'];
 
